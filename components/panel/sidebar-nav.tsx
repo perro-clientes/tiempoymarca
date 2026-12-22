@@ -2,17 +2,37 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { Suspense } from "react";
 import { cn } from "@/lib/utils";
 import { isPanelNavActive, panelNav } from "./nav-items";
 
-/** Las secciones del panel. Se usa en el menú lateral y en el menú del celular. */
-export function SidebarNav({ onNavigate }: { onNavigate?: () => void }) {
+type Props = { onNavigate?: () => void };
+
+/**
+ * Las secciones del panel. Se usa en el menú lateral y en el menú del celular.
+ * La sección activa sale de la URL. En rutas con partes variables (como la ficha de un alumno)
+ * la URL se conoce recién al abrirla, así que va dentro de Suspense: mientras tanto se ve el mismo
+ * menú sin ninguna sección marcada.
+ */
+export function SidebarNav({ onNavigate }: Props) {
+  return (
+    <Suspense fallback={<NavList pathname={null} onNavigate={onNavigate} />}>
+      <NavConRuta onNavigate={onNavigate} />
+    </Suspense>
+  );
+}
+
+function NavConRuta({ onNavigate }: Props) {
   const pathname = usePathname();
+  return <NavList pathname={pathname} onNavigate={onNavigate} />;
+}
+
+function NavList({ pathname, onNavigate }: Props & { pathname: string | null }) {
   return (
     <nav aria-label="Secciones del panel">
       <ul className="flex flex-col gap-0.5">
         {panelNav.map(({ label, href, icon: Icon }) => {
-          const active = isPanelNavActive(pathname, href);
+          const active = pathname !== null && isPanelNavActive(pathname, href);
           return (
             <li key={href}>
               <Link
