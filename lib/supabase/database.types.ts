@@ -57,6 +57,8 @@ export type Database = {
           es_admin: boolean;
           activo: boolean;
           avatar_path: string | null;
+          invitacion_pendiente: boolean;
+          invitado_at: string | null;
           created_at: string;
         };
         Insert: {
@@ -67,6 +69,8 @@ export type Database = {
           es_admin?: boolean;
           activo?: boolean;
           avatar_path?: string | null;
+          invitacion_pendiente?: boolean;
+          invitado_at?: string | null;
           created_at?: string;
         };
         Update: {
@@ -77,6 +81,8 @@ export type Database = {
           es_admin?: boolean;
           activo?: boolean;
           avatar_path?: string | null;
+          invitacion_pendiente?: boolean;
+          invitado_at?: string | null;
           created_at?: string;
         };
         Relationships: [];

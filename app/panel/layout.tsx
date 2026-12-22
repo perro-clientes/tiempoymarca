@@ -47,7 +47,6 @@ async function CurrentUserMenu() {
       nombre={profe.nombre}
       apellido={profe.apellido}
       email={profe.email}
-      esAdmin={profe.esAdmin}
       avatarUrl={profe.avatarUrl}
     />
   );
