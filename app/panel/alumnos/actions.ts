@@ -237,6 +237,15 @@ export async function asignarProfe(
 
   const supabase = await createClient();
   if (modo === "sumar") {
+    // Solo se asignan profes que pueden entrar al panel.
+    const { data: destino } = await supabase
+      .from("profes")
+      .select("activo, invitacion_pendiente")
+      .eq("id", profeId)
+      .maybeSingle();
+    if (!destino?.activo || destino.invitacion_pendiente) {
+      return { ok: false, message: "Solo se pueden asignar alumnos a profes activos que ya aceptaron la invitación." };
+    }
     const { error } = await supabase
       .from("alumno_profes")
       .upsert(ids.map((alumno_id) => ({ alumno_id, profe_id: profeId })), { ignoreDuplicates: true });
