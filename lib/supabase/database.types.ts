@@ -48,6 +48,105 @@ export type Database = {
         };
         Relationships: [];
       };
+      alumnos: {
+        Row: {
+          id: string;
+          nombre: string;
+          apellido: string;
+          whatsapp: string | null;
+          email: string | null;
+          fecha_nacimiento: string | null;
+          empezo_el: string | null;
+          modalidad: Database["public"]["Enums"]["alumno_modalidad"];
+          estado: Database["public"]["Enums"]["alumno_estado"];
+          dias: number[];
+          objetivo: string | null;
+          fecha_objetivo: string | null;
+          experiencia: string | null;
+          km_semanales: number | null;
+          lesiones: string | null;
+          notas_equipo: string | null;
+          creado_por: string | null;
+          created_at: string;
+          updated_at: string;
+        };
+        Insert: {
+          id?: string;
+          nombre: string;
+          apellido: string;
+          whatsapp?: string | null;
+          email?: string | null;
+          fecha_nacimiento?: string | null;
+          empezo_el?: string | null;
+          modalidad: Database["public"]["Enums"]["alumno_modalidad"];
+          estado?: Database["public"]["Enums"]["alumno_estado"];
+          dias?: number[];
+          objetivo?: string | null;
+          fecha_objetivo?: string | null;
+          experiencia?: string | null;
+          km_semanales?: number | null;
+          lesiones?: string | null;
+          notas_equipo?: string | null;
+          creado_por?: string | null;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Update: {
+          id?: string;
+          nombre?: string;
+          apellido?: string;
+          whatsapp?: string | null;
+          email?: string | null;
+          fecha_nacimiento?: string | null;
+          empezo_el?: string | null;
+          modalidad?: Database["public"]["Enums"]["alumno_modalidad"];
+          estado?: Database["public"]["Enums"]["alumno_estado"];
+          dias?: number[];
+          objetivo?: string | null;
+          fecha_objetivo?: string | null;
+          experiencia?: string | null;
+          km_semanales?: number | null;
+          lesiones?: string | null;
+          notas_equipo?: string | null;
+          creado_por?: string | null;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Relationships: [];
+      };
+      alumno_profes: {
+        Row: {
+          alumno_id: string;
+          profe_id: string;
+          created_at: string;
+        };
+        Insert: {
+          alumno_id: string;
+          profe_id: string;
+          created_at?: string;
+        };
+        Update: {
+          alumno_id?: string;
+          profe_id?: string;
+          created_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "alumno_profes_alumno_id_fkey";
+            columns: ["alumno_id"];
+            isOneToOne: false;
+            referencedRelation: "alumnos";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "alumno_profes_profe_id_fkey";
+            columns: ["profe_id"];
+            isOneToOne: false;
+            referencedRelation: "profes";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       profes: {
         Row: {
           id: string;
@@ -91,8 +190,13 @@ export type Database = {
     Views: { [_ in never]: never };
     Functions: {
       es_profe_activo: { Args: Record<string, never>; Returns: boolean };
+      es_admin_activo: { Args: Record<string, never>; Returns: boolean };
+      es_profe_del_alumno: { Args: { alumno: string }; Returns: boolean };
     };
-    Enums: { [_ in never]: never };
+    Enums: {
+      alumno_modalidad: "distancia" | "presencial";
+      alumno_estado: "activo" | "pausado" | "baja";
+    };
     CompositeTypes: { [_ in never]: never };
   };
 };
