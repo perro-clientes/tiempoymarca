@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { ChevronDown, LogOut, ShieldCheck, User, Wrench } from "lucide-react";
+import { ChevronDown, LogOut, User, Wrench } from "lucide-react";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -18,14 +18,13 @@ type UserMenuProps = {
   nombre: string | null;
   apellido: string | null;
   email: string;
-  esAdmin: boolean;
   avatarUrl: string | null;
 };
 
 const itemClass = "min-h-9 cursor-pointer gap-2.5 rounded-lg px-2.5 text-sm [&_svg]:size-4";
 
-/** Menú del profe en la barra: perfil, herramientas, profes (solo admin) y cerrar sesión. */
-export function UserMenu({ nombre, apellido, email, esAdmin, avatarUrl }: UserMenuProps) {
+/** Menú del profe en la barra: perfil, herramientas y cerrar sesión. */
+export function UserMenu({ nombre, apellido, email, avatarUrl }: UserMenuProps) {
   const router = useRouter();
   const fullName = [nombre, apellido].filter(Boolean).join(" ");
 
@@ -66,14 +65,6 @@ export function UserMenu({ nombre, apellido, email, esAdmin, avatarUrl }: UserMe
             Herramientas
           </Link>
         </DropdownMenuItem>
-        {esAdmin ? (
-          <DropdownMenuItem asChild className={itemClass}>
-            <Link href="/panel/profes">
-              <ShieldCheck aria-hidden="true" />
-              Profes
-            </Link>
-          </DropdownMenuItem>
-        ) : null}
         <DropdownMenuSeparator />
         <DropdownMenuItem onSelect={signOut} className={itemClass}>
           <LogOut aria-hidden="true" />
