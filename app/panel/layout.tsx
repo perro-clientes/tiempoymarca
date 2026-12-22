@@ -42,7 +42,15 @@ export default function PanelLayout({ children }: { children: React.ReactNode })
 
 async function CurrentUserMenu() {
   const profe = await getCurrentProfe();
-  return <UserMenu nombre={profe.nombre} apellido={profe.apellido} email={profe.email} esAdmin={profe.esAdmin} />;
+  return (
+    <UserMenu
+      nombre={profe.nombre}
+      apellido={profe.apellido}
+      email={profe.email}
+      esAdmin={profe.esAdmin}
+      avatarUrl={profe.avatarUrl}
+    />
+  );
 }
 
 async function OnlyProfes({ children }: { children: React.ReactNode }) {

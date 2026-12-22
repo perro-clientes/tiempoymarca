@@ -1,6 +1,7 @@
 import "server-only";
 import { redirect } from "next/navigation";
 import { cache } from "react";
+import { avatarPublicUrl } from "@/lib/avatars";
 import { createClient } from "@/lib/supabase/server";
 
 export type Profe = {
@@ -9,6 +10,8 @@ export type Profe = {
   nombre: string | null;
   apellido: string | null;
   esAdmin: boolean;
+  /** URL pública de la foto, o null si usa las iniciales. */
+  avatarUrl: string | null;
 };
 
 /**
@@ -24,7 +27,7 @@ export const getCurrentProfe = cache(async (): Promise<Profe> => {
 
   const { data: profe } = await supabase
     .from("profes")
-    .select("id, email, nombre, apellido, es_admin, activo")
+    .select("id, email, nombre, apellido, es_admin, activo, avatar_path")
     .eq("id", userId)
     .maybeSingle();
 
@@ -36,6 +39,7 @@ export const getCurrentProfe = cache(async (): Promise<Profe> => {
     nombre: profe.nombre,
     apellido: profe.apellido,
     esAdmin: profe.es_admin,
+    avatarUrl: avatarPublicUrl(profe.avatar_path),
   };
 });
 

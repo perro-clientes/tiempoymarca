@@ -12,23 +12,20 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { createClient } from "@/lib/supabase/client";
+import { Avatar } from "./avatar";
 
 type UserMenuProps = {
   nombre: string | null;
   apellido: string | null;
   email: string;
   esAdmin: boolean;
-};
-
-const initials = (nombre: string | null, apellido: string | null, email: string) => {
-  const fromName = [nombre, apellido].filter(Boolean).map((part) => part!.trim()[0]).join("");
-  return (fromName || email[0] || "?").toUpperCase();
+  avatarUrl: string | null;
 };
 
 const itemClass = "min-h-9 cursor-pointer gap-2.5 rounded-lg px-2.5 text-sm [&_svg]:size-4";
 
 /** Menú del profe en la barra: perfil, herramientas, profes (solo admin) y cerrar sesión. */
-export function UserMenu({ nombre, apellido, email, esAdmin }: UserMenuProps) {
+export function UserMenu({ nombre, apellido, email, esAdmin, avatarUrl }: UserMenuProps) {
   const router = useRouter();
   const fullName = [nombre, apellido].filter(Boolean).join(" ");
 
@@ -46,12 +43,7 @@ export function UserMenu({ nombre, apellido, email, esAdmin }: UserMenuProps) {
           aria-label={`Menú de ${fullName || email}`}
           className="inline-flex h-9 items-center gap-2 rounded-full border border-line bg-white py-0.5 pl-0.5 pr-2.5 text-sm font-bold text-ink transition-colors hover:bg-pink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring data-[state=open]:bg-pink"
         >
-          <span
-            aria-hidden="true"
-            className="inline-flex size-8 items-center justify-center rounded-full bg-pink text-xs font-bold text-bordo"
-          >
-            {initials(nombre, apellido, email)}
-          </span>
+          <Avatar nombre={nombre} apellido={apellido} email={email} avatarUrl={avatarUrl} size={32} />
           <span className="hidden max-w-[12rem] truncate sm:inline">{nombre || email}</span>
           <ChevronDown aria-hidden="true" className="size-3.5" />
         </button>
