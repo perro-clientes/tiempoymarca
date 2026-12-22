@@ -7,5 +7,5 @@ export async function proxy(request: NextRequest) {
 
 export const config = {
   // El sitio es público: el proxy solo corre en las rutas de staff.
-  matcher: ["/protected/:path*", "/auth/:path*"],
+  matcher: ["/panel/:path*", "/auth/:path*"],
 };

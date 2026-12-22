@@ -48,9 +48,41 @@ export type Database = {
         };
         Relationships: [];
       };
+      profes: {
+        Row: {
+          id: string;
+          email: string | null;
+          nombre: string | null;
+          apellido: string | null;
+          es_admin: boolean;
+          activo: boolean;
+          created_at: string;
+        };
+        Insert: {
+          id: string;
+          email?: string | null;
+          nombre?: string | null;
+          apellido?: string | null;
+          es_admin?: boolean;
+          activo?: boolean;
+          created_at?: string;
+        };
+        Update: {
+          id?: string;
+          email?: string | null;
+          nombre?: string | null;
+          apellido?: string | null;
+          es_admin?: boolean;
+          activo?: boolean;
+          created_at?: string;
+        };
+        Relationships: [];
+      };
     };
     Views: { [_ in never]: never };
-    Functions: { [_ in never]: never };
+    Functions: {
+      es_profe_activo: { Args: Record<string, never>; Returns: boolean };
+    };
     Enums: { [_ in never]: never };
     CompositeTypes: { [_ in never]: never };
   };

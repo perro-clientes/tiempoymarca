@@ -1,51 +1,29 @@
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Suspense } from "react";
+import type { Metadata } from "next";
+import Link from "next/link";
+import { AuthShell } from "@/components/auth/auth-shell";
 
-async function ErrorContent({
-  searchParams,
-}: {
-  searchParams: Promise<{ error: string }>;
-}) {
-  const params = await searchParams;
+export const metadata: Metadata = { title: "El link no funcionó" };
 
+export default function Page() {
   return (
-    <>
-      {params?.error ? (
-        <p className="text-sm text-muted-foreground">
-          Code error: {params.error}
-        </p>
-      ) : (
-        <p className="text-sm text-muted-foreground">
-          An unspecified error occurred.
-        </p>
-      )}
-    </>
-  );
-}
-
-export default function Page({
-  searchParams,
-}: {
-  searchParams: Promise<{ error: string }>;
-}) {
-  return (
-    <div className="flex min-h-svh w-full items-center justify-center p-6 md:p-10">
-      <div className="w-full max-w-sm">
-        <div className="flex flex-col gap-6">
-          <Card>
-            <CardHeader>
-              <CardTitle className="text-2xl">
-                Sorry, something went wrong.
-              </CardTitle>
-            </CardHeader>
-            <CardContent>
-              <Suspense>
-                <ErrorContent searchParams={searchParams} />
-              </Suspense>
-            </CardContent>
-          </Card>
-        </div>
+    <AuthShell
+      title="El link no funcionó"
+      description="Puede que haya vencido o que ya lo hayas usado. Pedí uno nuevo y abrilo desde el mismo dispositivo."
+    >
+      <div className="flex flex-col gap-3">
+        <Link
+          href="/auth/forgot-password"
+          className="inline-flex h-10 items-center justify-center rounded-full bg-cta px-5 text-sm font-bold text-cta-foreground transition-colors hover:bg-cta-hover"
+        >
+          Pedir un link nuevo
+        </Link>
+        <Link
+          href="/auth/login"
+          className="inline-flex h-10 items-center justify-center rounded-full border-2 border-cta px-5 text-sm font-bold text-cta transition-colors hover:bg-cta hover:text-cta-foreground"
+        >
+          Volver a entrar
+        </Link>
       </div>
-    </div>
+    </AuthShell>
   );
 }

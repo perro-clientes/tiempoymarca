@@ -22,6 +22,8 @@ const buttonVariants = cva(
       },
       size: {
         default: "h-12 px-6",
+        // Panel y pantallas de acceso: un punto más chico que el sitio.
+        md: "h-10 px-5 text-sm",
         sm: "h-9 px-4 text-xs",
         lg: "min-h-[52px] px-7 py-3 text-base",
         icon: "h-11 w-11",

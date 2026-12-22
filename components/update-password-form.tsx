@@ -1,80 +1,81 @@
 "use client";
 
-import { cn } from "@/lib/utils";
-import { createClient } from "@/lib/supabase/client";
-import { Button } from "@/components/ui/button";
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
+import { FormError } from "@/components/auth/auth-shell";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { authErrorMessage } from "@/lib/auth/errors";
+import { createClient } from "@/lib/supabase/client";
 
-export function UpdatePasswordForm({
-  className,
-  ...props
-}: React.ComponentPropsWithoutRef<"div">) {
+const MIN_LENGTH = 8;
+
+export function UpdatePasswordForm() {
   const [password, setPassword] = useState("");
+  const [confirm, setConfirm] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(false);
   const router = useRouter();
 
-  const handleForgotPassword = async (
-    e: React.SubmitEvent<HTMLFormElement>,
-  ) => {
+  const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
-    const supabase = createClient();
-    setIsLoading(true);
     setError(null);
-
+    if (password.length < MIN_LENGTH) {
+      setError(`La contraseña tiene que tener al menos ${MIN_LENGTH} caracteres.`);
+      return;
+    }
+    if (password !== confirm) {
+      setError("Las dos contraseñas no coinciden.");
+      return;
+    }
+    setIsLoading(true);
     try {
-      const { error } = await supabase.auth.updateUser({ password });
+      const { error } = await createClient().auth.updateUser({ password });
       if (error) throw error;
-      // Update this route to redirect to an authenticated route. The user already has an active session.
-      router.push("/protected");
-    } catch (error: unknown) {
-      setError(error instanceof Error ? error.message : "An error occurred");
-    } finally {
+      router.replace("/panel");
+      router.refresh();
+    } catch (err) {
+      setError(authErrorMessage(err));
       setIsLoading(false);
     }
   };
 
   return (
-    <div className={cn("flex flex-col gap-6", className)} {...props}>
-      <Card>
-        <CardHeader>
-          <CardTitle className="text-2xl">Reset Your Password</CardTitle>
-          <CardDescription>
-            Please enter your new password below.
-          </CardDescription>
-        </CardHeader>
-        <CardContent>
-          <form onSubmit={handleForgotPassword}>
-            <div className="flex flex-col gap-6">
-              <div className="grid gap-2">
-                <Label htmlFor="password">New password</Label>
-                <Input
-                  id="password"
-                  type="password"
-                  placeholder="New password"
-                  required
-                  value={password}
-                  onChange={(e) => setPassword(e.target.value)}
-                />
-              </div>
-              {error && <p className="text-sm text-red-500">{error}</p>}
-              <Button type="submit" className="w-full" disabled={isLoading}>
-                {isLoading ? "Saving..." : "Save new password"}
-              </Button>
-            </div>
-          </form>
-        </CardContent>
-      </Card>
-    </div>
+    <form onSubmit={handleSubmit} className="flex flex-col gap-4">
+      <div className="grid gap-1.5">
+        <Label htmlFor="password">Contraseña nueva</Label>
+        <Input
+          className="h-10 text-sm"
+          id="password"
+          type="password"
+          autoComplete="new-password"
+          minLength={MIN_LENGTH}
+          required
+          aria-describedby="password-hint"
+          value={password}
+          onChange={(e) => setPassword(e.target.value)}
+        />
+        <p id="password-hint" className="text-sm text-muted-foreground">
+          Al menos {MIN_LENGTH} caracteres.
+        </p>
+      </div>
+      <div className="grid gap-1.5">
+        <Label htmlFor="confirm">Repetila</Label>
+        <Input
+          className="h-10 text-sm"
+          id="confirm"
+          type="password"
+          autoComplete="new-password"
+          required
+          value={confirm}
+          onChange={(e) => setConfirm(e.target.value)}
+        />
+      </div>
+      {error ? <FormError>{error}</FormError> : null}
+      <Button type="submit" size="md" className="w-full" disabled={isLoading}>
+        {isLoading ? "Guardando…" : "Guardar y entrar"}
+      </Button>
+    </form>
   );
 }
