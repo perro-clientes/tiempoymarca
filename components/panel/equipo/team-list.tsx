@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { cn } from "@/lib/utils";
 import { Avatar } from "../avatar";
 import { RowActions } from "./row-actions";
@@ -22,7 +23,7 @@ type TeamListProps = {
 
 const chip = "inline-block whitespace-nowrap rounded-full px-2.5 py-0.5 text-xs font-bold";
 
-const estadoChip = {
+export const estadoChip = {
   activo: { label: "Activo", className: "bg-[#E1F0E8] text-[#1B5238]" },
   pendiente: { label: "Invitación pendiente", className: "bg-[#FBEACB] text-[#6E4300]" },
   baja: { label: "Dado de baja", className: "bg-[#F1E8EB] text-muted-foreground" },
@@ -63,16 +64,20 @@ export function TeamList({ members, currentId, canManage }: TeamListProps) {
             return (
               <tr
                 key={m.id}
-                className="grid grid-cols-[1fr_auto] gap-x-3 gap-y-2 border-t border-line px-4 py-3 first:border-t-0 sm:table-row sm:p-0 sm:first:border-t"
+                className="relative grid grid-cols-[1fr_auto] gap-x-3 gap-y-2 border-t border-line px-4 py-3 first:border-t-0 sm:table-row sm:p-0 sm:first:border-t hover:bg-cream"
               >
                 <td className="min-w-0 sm:px-4 sm:py-3">
                   <div className="flex min-w-0 items-center gap-3">
                     <Avatar nombre={m.nombre} apellido={m.apellido} email={m.email} avatarUrl={m.avatarUrl} size={36} />
                     <div className={cn("min-w-0", m.estado === "baja" && "opacity-60")}>
-                      <p className="truncate font-bold text-ink">
+                      {/* El link cubre toda la fila (after:absolute), salvo el menú "⋯" que queda encima. */}
+                      <Link
+                        href={`/panel/equipo/${m.id}`}
+                        className="block truncate font-bold text-ink after:absolute after:inset-0 focus-visible:outline-none focus-visible:after:rounded-sm focus-visible:after:ring-2 focus-visible:after:ring-ring"
+                      >
                         {name || m.email}
                         {isMe ? <span className="font-normal text-muted-foreground"> (vos)</span> : null}
-                      </p>
+                      </Link>
                       {name ? <p className="truncate text-xs text-muted-foreground">{m.email}</p> : null}
                     </div>
                   </div>

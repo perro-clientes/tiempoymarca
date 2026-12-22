@@ -1,7 +1,8 @@
 "use client";
 
+import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
-import { Ellipsis, MailPlus, ShieldCheck, ShieldOff, Trash2, UserCheck, UserX, X } from "lucide-react";
+import { ChevronDown, Ellipsis, MailPlus, ShieldCheck, ShieldOff, Trash2, UserCheck, UserX, X } from "lucide-react";
 import {
   cancelInvite,
   deleteProfe,
@@ -47,6 +48,8 @@ type Accion = {
   title: string;
   description: string;
   confirm: string;
+  /** Después de hacerlo, el profe ya no existe: desde su ficha hay que volver a Equipo. */
+  borra?: boolean;
   /** Si está, hay que escribir este texto (el email) para poder confirmar. */
   escribir?: string;
   run: (escrito: string) => Promise<TeamActionResult>;
@@ -72,6 +75,7 @@ function accionesPara(m: Member): Accion[] {
         title: "Cancelar invitación",
         description: `${m.name} no va a poder entrar con el link que le mandamos. Si cambiás de idea, lo podés invitar de nuevo.`,
         confirm: "Cancelar invitación",
+        borra: true,
         run: () => cancelInvite(m.id),
       },
     ];
@@ -95,6 +99,7 @@ function accionesPara(m: Member): Accion[] {
         title: `Eliminar a ${m.name}`,
         description: "Se borran su cuenta y su foto para siempre. No se puede deshacer.",
         confirm: "Eliminar para siempre",
+        borra: true,
         escribir: m.email,
         run: (escrito) => deleteProfe(m.id, escrito),
       },
@@ -135,8 +140,12 @@ function accionesPara(m: Member): Accion[] {
 
 const itemClass = "min-h-9 cursor-pointer gap-2.5 rounded-lg px-2.5 text-sm [&_svg]:size-4";
 
-/** Menú "⋯" de una fila del equipo. Cada acción pide confirmación antes de hacerse. */
-export function RowActions({ member }: { member: Member }) {
+/**
+ * Acciones del admin sobre un profe. En la lista es el menú "⋯" de la fila; en la ficha, un botón
+ * "Acciones". Cada acción pide confirmación antes de hacerse.
+ */
+export function RowActions({ member, enFicha = false }: { member: Member; enFicha?: boolean }) {
+  const router = useRouter();
   const acciones = accionesPara(member);
   const [abierta, setAbierta] = useState<Accion | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -147,8 +156,12 @@ export function RowActions({ member }: { member: Member }) {
     if (!abierta) return;
     startTransition(async () => {
       const result = await abierta.run(escrito);
-      if (result.ok) setAbierta(null);
-      else setError(result.message);
+      if (!result.ok) {
+        setError(result.message);
+        return;
+      }
+      setAbierta(null);
+      if (enFicha && abierta.borra) router.replace("/panel/equipo");
     });
   };
 
@@ -156,13 +169,20 @@ export function RowActions({ member }: { member: Member }) {
     <>
       <DropdownMenu>
         <DropdownMenuTrigger asChild>
-          <button
-            type="button"
-            aria-label={`Acciones para ${member.name}`}
-            className="inline-flex size-9 items-center justify-center rounded-full border border-line text-ink transition-colors hover:bg-pink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring data-[state=open]:border-bordo data-[state=open]:bg-pink"
-          >
-            <Ellipsis aria-hidden="true" className="size-4" />
-          </button>
+          {enFicha ? (
+            <Button size="md" variant="outline">
+              Acciones
+              <ChevronDown aria-hidden="true" />
+            </Button>
+          ) : (
+            <button
+              type="button"
+              aria-label={`Acciones para ${member.name}`}
+              className="relative z-10 inline-flex size-9 items-center justify-center rounded-full border border-line bg-white text-ink transition-colors hover:bg-pink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring data-[state=open]:border-bordo data-[state=open]:bg-pink"
+            >
+              <Ellipsis aria-hidden="true" className="size-4" />
+            </button>
+          )}
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end" sideOffset={6} className="w-52 rounded-xl p-1.5">
           {acciones.map((accion) => (
