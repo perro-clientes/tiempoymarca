@@ -31,7 +31,21 @@ function NavList({ pathname, onNavigate }: Props & { pathname: string | null }) 
   return (
     <nav aria-label="Secciones del panel">
       <ul className="flex flex-col gap-0.5">
-        {panelNav.map(({ label, href, icon: Icon }) => {
+        {panelNav.map(({ label, href, icon: Icon, disabled }) => {
+          if (disabled) {
+            return (
+              <li key={href}>
+                <span
+                  aria-disabled="true"
+                  className="flex min-h-10 cursor-not-allowed items-center gap-2.5 rounded-xl px-3 text-sm font-medium text-on-dark opacity-45"
+                >
+                  <Icon aria-hidden="true" className="size-[18px] shrink-0" />
+                  {label}
+                  <span className="sr-only"> (todavía no disponible)</span>
+                </span>
+              </li>
+            );
+          }
           const active = pathname !== null && isPanelNavActive(pathname, href);
           return (
             <li key={href}>

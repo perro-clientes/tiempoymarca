@@ -1,13 +1,19 @@
 import { CalendarDays, LayoutDashboard, UserRoundCog, Users, Wallet, type LucideIcon } from "lucide-react";
 
-export type PanelNavItem = { label: string; href: string; icon: LucideIcon };
+export type PanelNavItem = {
+  label: string;
+  href: string;
+  icon: LucideIcon;
+  /** Se ve en el menú pero todavía no se puede abrir. */
+  disabled?: boolean;
+};
 
 export const panelNav: PanelNavItem[] = [
   { label: "Dashboard", href: "/panel", icon: LayoutDashboard },
-  { label: "Alumnos", href: "/panel/alumnos", icon: Users },
-  { label: "Pagos", href: "/panel/pagos", icon: Wallet },
-  { label: "Eventos", href: "/panel/eventos", icon: CalendarDays },
   { label: "Equipo", href: "/panel/equipo", icon: UserRoundCog },
+  { label: "Alumnos", href: "/panel/alumnos", icon: Users },
+  { label: "Pagos", href: "/panel/pagos", icon: Wallet, disabled: true },
+  { label: "Eventos", href: "/panel/eventos", icon: CalendarDays, disabled: true },
 ];
 
 export const isPanelNavActive = (pathname: string, href: string) =>
