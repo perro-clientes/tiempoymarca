@@ -57,7 +57,7 @@ export type Database = {
           email: string | null;
           fecha_nacimiento: string | null;
           empezo_el: string | null;
-          modalidad: Database["public"]["Enums"]["alumno_modalidad"];
+          modalidad: Database["public"]["Enums"]["alumno_modalidad"] | null;
           estado: Database["public"]["Enums"]["alumno_estado"];
           dias: number[];
           objetivo: string | null;
@@ -67,6 +67,18 @@ export type Database = {
           lesiones: string | null;
           notas_equipo: string | null;
           creado_por: string | null;
+          origen: string;
+          referido_por: string | null;
+          acepto_privacidad_at: string | null;
+          veces_por_semana: number | null;
+          mejores_marcas: Json;
+          registro: string[];
+          registro_detalle: string | null;
+          lugar_tipo: string | null;
+          lugar: string | null;
+          lugar_medido: string | null;
+          apto_medico: string | null;
+          mensaje: string | null;
           created_at: string;
           updated_at: string;
         };
@@ -78,7 +90,7 @@ export type Database = {
           email?: string | null;
           fecha_nacimiento?: string | null;
           empezo_el?: string | null;
-          modalidad: Database["public"]["Enums"]["alumno_modalidad"];
+          modalidad?: Database["public"]["Enums"]["alumno_modalidad"] | null;
           estado?: Database["public"]["Enums"]["alumno_estado"];
           dias?: number[];
           objetivo?: string | null;
@@ -88,6 +100,18 @@ export type Database = {
           lesiones?: string | null;
           notas_equipo?: string | null;
           creado_por?: string | null;
+          origen?: string;
+          referido_por?: string | null;
+          acepto_privacidad_at?: string | null;
+          veces_por_semana?: number | null;
+          mejores_marcas?: Json;
+          registro?: string[];
+          registro_detalle?: string | null;
+          lugar_tipo?: string | null;
+          lugar?: string | null;
+          lugar_medido?: string | null;
+          apto_medico?: string | null;
+          mensaje?: string | null;
           created_at?: string;
           updated_at?: string;
         };
@@ -99,7 +123,7 @@ export type Database = {
           email?: string | null;
           fecha_nacimiento?: string | null;
           empezo_el?: string | null;
-          modalidad?: Database["public"]["Enums"]["alumno_modalidad"];
+          modalidad?: Database["public"]["Enums"]["alumno_modalidad"] | null;
           estado?: Database["public"]["Enums"]["alumno_estado"];
           dias?: number[];
           objetivo?: string | null;
@@ -109,6 +133,18 @@ export type Database = {
           lesiones?: string | null;
           notas_equipo?: string | null;
           creado_por?: string | null;
+          origen?: string;
+          referido_por?: string | null;
+          acepto_privacidad_at?: string | null;
+          veces_por_semana?: number | null;
+          mejores_marcas?: Json;
+          registro?: string[];
+          registro_detalle?: string | null;
+          lugar_tipo?: string | null;
+          lugar?: string | null;
+          lugar_medido?: string | null;
+          apto_medico?: string | null;
+          mensaje?: string | null;
           created_at?: string;
           updated_at?: string;
         };
@@ -158,6 +194,7 @@ export type Database = {
           avatar_path: string | null;
           invitacion_pendiente: boolean;
           invitado_at: string | null;
+          link_codigo: string | null;
           created_at: string;
         };
         Insert: {
@@ -170,6 +207,7 @@ export type Database = {
           avatar_path?: string | null;
           invitacion_pendiente?: boolean;
           invitado_at?: string | null;
+          link_codigo?: string | null;
           created_at?: string;
         };
         Update: {
@@ -182,6 +220,7 @@ export type Database = {
           avatar_path?: string | null;
           invitacion_pendiente?: boolean;
           invitado_at?: string | null;
+          link_codigo?: string | null;
           created_at?: string;
         };
         Relationships: [];
@@ -195,7 +234,7 @@ export type Database = {
     };
     Enums: {
       alumno_modalidad: "distancia" | "presencial";
-      alumno_estado: "activo" | "pausado" | "baja";
+      alumno_estado: "nuevo" | "en_contacto" | "activo" | "pausado" | "baja" | "descartado";
     };
     CompositeTypes: { [_ in never]: never };
   };

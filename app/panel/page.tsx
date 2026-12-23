@@ -6,6 +6,7 @@ import { Cumpleanos } from "@/components/panel/dashboard/cumpleanos";
 import { Numeros } from "@/components/panel/dashboard/numeros";
 import { PageHeader } from "@/components/panel/page-header";
 import { Button } from "@/components/ui/button";
+import { ESTADOS_ALUMNO, tieneModalidad } from "@/lib/alumnos";
 import { profesAsignables } from "@/lib/alumnos-data";
 import { getCurrentProfe } from "@/lib/auth/profe";
 import { createClient } from "@/lib/supabase/server";
@@ -19,8 +20,13 @@ const TZ = "America/Argentina/Buenos_Aires";
 export default async function Page() {
   const profe = await getCurrentProfe();
   const supabase = await createClient();
-  const [{ data, error }, profes] = await Promise.all([
-    supabase.from("alumnos").select("id, nombre, apellido, modalidad, estado, fecha_nacimiento, created_at, alumno_profes(profe_id)"),
+  const [{ data, error }, { count: interesadosNuevos }, profes] = await Promise.all([
+    supabase
+      .from("alumnos")
+      .select("id, nombre, apellido, modalidad, estado, fecha_nacimiento, created_at, alumno_profes(profe_id)")
+      .in("estado", [...ESTADOS_ALUMNO]),
+    // Interesados que nadie contactó todavía: el admin ve todos; cada profe, los de su link.
+    supabase.from("alumnos").select("id", { count: "exact", head: true }).eq("estado", "nuevo"),
     profe.esAdmin ? profesAsignables() : Promise.resolve([]),
   ]);
   if (error) console.error("[dashboard] No se pudieron leer los alumnos:", error.message);
@@ -34,7 +40,7 @@ export default async function Page() {
     timeZone: TZ,
   }).format(new Date());
 
-  const alumnos = (data ?? []).map((a) => ({ ...a, profeIds: a.alumno_profes.map((ap) => ap.profe_id) }));
+  const alumnos = (data ?? []).filter(tieneModalidad).map((a) => ({ ...a, profeIds: a.alumno_profes.map((ap) => ap.profe_id) }));
   const actuales = alumnos.filter((a) => a.estado !== "baja");
   const activos = actuales.filter((a) => a.estado === "activo");
   const mes = hoy.slice(0, 7);
@@ -68,6 +74,7 @@ export default async function Page() {
             enPausa={actuales.filter((a) => a.estado === "pausado").length}
             nuevosDelMes={actuales.filter((a) => delMes(a.created_at) === mes).length}
             sinProfe={profe.esAdmin ? actuales.filter((a) => a.profeIds.length === 0).length : null}
+            interesadosNuevos={interesadosNuevos ?? 0}
           />
           <div className="grid items-start gap-4 lg:grid-cols-2">
             <Cumpleanos alumnos={actuales} hoy={hoy} />

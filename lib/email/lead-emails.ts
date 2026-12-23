@@ -8,9 +8,9 @@ import { getResend } from "./resend";
 
 const BORDO = "#861F52";
 const INK = "#1E1418";
-const MUTED = "#5E4E56";
+export const MUTED = "#5E4E56";
 
-const escapeHtml = (value: string) =>
+export const escapeHtml = (value: string) =>
   value
     .replace(/&/g, "&amp;")
     .replace(/</g, "&lt;")
@@ -18,7 +18,7 @@ const escapeHtml = (value: string) =>
     .replace(/"/g, "&quot;")
     .replace(/'/g, "&#39;");
 
-const layout = (content: string) => `<!doctype html>
+export const layout = (content: string) => `<!doctype html>
 <html lang="es"><body style="margin:0;background:#FBF6F3;font-family:Arial,Helvetica,sans-serif;color:${INK}">
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#FBF6F3;padding:24px 12px">
 <tr><td align="center">
@@ -31,7 +31,7 @@ const layout = (content: string) => `<!doctype html>
 </td></tr></table>
 </body></html>`;
 
-const button = (href: string, label: string) =>
+export const button = (href: string, label: string) =>
   `<a href="${href}" style="display:inline-block;background:${BORDO};color:#ffffff;text-decoration:none;font-weight:bold;padding:14px 24px;border-radius:999px">${escapeHtml(label)}</a>`;
 
 function internalEmail(lead: LeadInput) {
