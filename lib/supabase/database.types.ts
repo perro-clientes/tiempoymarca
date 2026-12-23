@@ -74,10 +74,11 @@ export type Database = {
           mejores_marcas: Json;
           registro: string[];
           registro_detalle: string | null;
-          lugar_tipo: string | null;
+          lugar_tipo: string[];
           lugar: string | null;
           lugar_medido: string | null;
           apto_medico: string | null;
+          apto_medico_archivo: string | null;
           mensaje: string | null;
           created_at: string;
           updated_at: string;
@@ -107,10 +108,11 @@ export type Database = {
           mejores_marcas?: Json;
           registro?: string[];
           registro_detalle?: string | null;
-          lugar_tipo?: string | null;
+          lugar_tipo?: string[];
           lugar?: string | null;
           lugar_medido?: string | null;
           apto_medico?: string | null;
+          apto_medico_archivo?: string | null;
           mensaje?: string | null;
           created_at?: string;
           updated_at?: string;
@@ -140,10 +142,11 @@ export type Database = {
           mejores_marcas?: Json;
           registro?: string[];
           registro_detalle?: string | null;
-          lugar_tipo?: string | null;
+          lugar_tipo?: string[];
           lugar?: string | null;
           lugar_medido?: string | null;
           apto_medico?: string | null;
+          apto_medico_archivo?: string | null;
           mensaje?: string | null;
           created_at?: string;
           updated_at?: string;

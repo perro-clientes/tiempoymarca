@@ -2,6 +2,7 @@
 
 import { headers } from "next/headers";
 import { after } from "next/server";
+import { BUCKET_APTOS, MAX_APTO_BYTES, MAX_APTO_TEXTO, tipoDeApto } from "@/lib/apto";
 import { avisarInteresadoNuevo } from "@/lib/email/interesado-emails";
 import { isRateLimited } from "@/lib/leads/rate-limit";
 import { createAdminClient } from "@/lib/supabase/admin";
@@ -35,6 +36,21 @@ export async function enviarSumate(_prev: SumateState, formData: FormData): Prom
     return { status: "error", message: "Revisá los campos marcados.", errores: erroresDe(parsed.error) };
   }
   const d = parsed.data;
+
+  // Copia del apto (opcional, solo si dijo que lo tiene). Se revisa antes de guardar nada.
+  let apto: { bytes: Uint8Array; ext: string; contentType: string } | null = null;
+  const archivo = formData.get("apto_archivo");
+  if (d.apto_medico === "si" && archivo instanceof File && archivo.size > 0) {
+    if (archivo.size > MAX_APTO_BYTES) {
+      return { status: "error", message: "Revisá los campos marcados.", errores: { apto_archivo: `El archivo puede pesar hasta ${MAX_APTO_TEXTO}.` } };
+    }
+    const bytes = new Uint8Array(await archivo.arrayBuffer());
+    const tipo = tipoDeApto(bytes);
+    if (!tipo) {
+      return { status: "error", message: "Revisá los campos marcados.", errores: { apto_archivo: "Subí una foto (JPG, PNG o WebP) o un PDF." } };
+    }
+    apto = { bytes, ...tipo };
+  }
 
   const admin = createAdminClient();
   if (!admin) {
@@ -78,6 +94,22 @@ export async function enviarSumate(_prev: SumateState, formData: FormData): Prom
   if (error || !alumno) {
     console.error("[sumate] No se pudo guardar el interesado:", error?.message);
     return { status: "error", message: ERROR_GENERAL };
+  }
+
+  // El apto se sube con el id del alumno en la ruta. Si falla, el interesado ya quedó guardado
+  // y el profe se lo puede pedir por WhatsApp.
+  if (apto) {
+    const fecha = new Date().toISOString().slice(0, 10);
+    const ruta = `${alumno.id}/apto-${fecha}-${crypto.randomUUID().slice(0, 8)}.${apto.ext}`;
+    const { error: subirError } = await admin.storage
+      .from(BUCKET_APTOS)
+      .upload(ruta, apto.bytes, { contentType: apto.contentType, upsert: false });
+    if (subirError) {
+      console.error("[sumate] No se pudo subir el apto:", subirError.message);
+    } else {
+      const { error: guardarError } = await admin.from("alumnos").update({ apto_medico_archivo: ruta }).eq("id", alumno.id);
+      if (guardarError) console.error("[sumate] No se pudo guardar la ruta del apto:", guardarError.message);
+    }
   }
 
   // Queda asignado al profe del link, si puede recibir alumnos. Si falla, lo asigna el admin.

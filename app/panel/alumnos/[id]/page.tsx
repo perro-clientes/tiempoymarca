@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { MessageCircle, Pencil } from "lucide-react";
+import { FileText, MessageCircle, Pencil } from "lucide-react";
 import { AlumnoAcciones } from "@/components/panel/alumnos/alumno-acciones";
 import { InteresadoAcciones } from "@/components/panel/alumnos/interesado-acciones";
 import { BackLink } from "@/components/panel/back-link";
@@ -165,7 +165,7 @@ export default async function Page({ params }: PageProps<"/panel/alumnos/[id]">)
                 ...((distancia || !alumno.modalidad
                   ? [
                       ["Km por semana", alumno.km_semanales === null ? null : `${alumno.km_semanales} km`],
-                      ["Dónde entrena", [etiqueta(LUGARES, alumno.lugar_tipo), alumno.lugar].filter(Boolean).join(" · ") || null],
+                      ["Dónde entrena", [alumno.lugar_tipo.map((l) => etiqueta(LUGARES, l)).join(", "), alumno.lugar].filter(Boolean).join(" · ") || null],
                       ["Recorrido medido", etiqueta(LUGAR_MEDIDO, alumno.lugar_medido)],
                     ]
                   : []) as [string, string | null][]),
@@ -221,6 +221,18 @@ export default async function Page({ params }: PageProps<"/panel/alumnos/[id]">)
           </PanelCard>
           <PanelCard title="Salud">
             <Lista filas={[["Apto médico", etiqueta(APTO_MEDICO, alumno.apto_medico)]]} />
+            {alumno.apto_medico_archivo ? (
+              // Abre un link temporal al archivo (el bucket es privado).
+              <a
+                href={`/panel/alumnos/${alumno.id}/apto`}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex w-fit items-center gap-1.5 font-bold text-bordo hover:underline"
+              >
+                <FileText aria-hidden className="size-4" />
+                Ver la copia del apto
+              </a>
+            ) : null}
             <Texto valor={alumno.lesiones} vacio="Sin lesiones ni molestias cargadas." />
           </PanelCard>
           {alumno.mensaje ? (

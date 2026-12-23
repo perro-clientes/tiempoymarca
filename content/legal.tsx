@@ -150,7 +150,9 @@ export const privacySections: LegalSection[] = [
           </li>
           <li>
             <strong>Datos de salud, solo en el formulario para sumarte y si querés darlos:</strong> si tenés apto médico
-            vigente y si tenés alguna lesión o algo que tengamos que saber.
+            vigente, una copia del apto (foto o PDF) y si tenés alguna lesión o algo que tengamos que saber. La copia del
+            apto se guarda en un espacio privado: solo se abre con un link que vence en un minuto, y se borra cuando
+            eliminamos tus datos.
           </li>
           <li>
             <strong>Datos técnicos de navegación:</strong> información básica como tipo de dispositivo y navegador (ver
