@@ -19,6 +19,7 @@ import {
   X,
 } from "lucide-react";
 import { Logo } from "@/components/site/logo";
+import { ArchivoApto } from "./archivo-apto";
 import { pages } from "@/content/pages";
 import {
   alEscribirTiempo,
@@ -60,6 +61,8 @@ type Pregunta = {
   eleccion?: boolean;
   /** Solo para quien elige entrenar a distancia. */
   soloDistancia?: boolean;
+  /** Solo para quien dice que tiene el apto médico. */
+  soloAptoSi?: boolean;
 };
 
 const PREGUNTAS: Pregunta[] = [
@@ -163,6 +166,16 @@ const PREGUNTAS: Pregunta[] = [
     eleccion: true,
   },
   {
+    id: "apto_archivo",
+    seccion: "Salud",
+    corto: "Copia del apto",
+    campos: ["apto_archivo"],
+    titulo: "¿Querés subir una copia de tu apto?",
+    ayuda: "Una foto o un PDF. Lo guardamos en tu ficha y solo lo ven tus profes.",
+    opcional: true,
+    soloAptoSi: true,
+  },
+  {
     id: "lesiones",
     seccion: "Salud",
     corto: "Lesiones",
@@ -215,6 +228,11 @@ export function SumateForm({ codigo, invitadoPor }: Props) {
   const [hechas, setHechas] = useState<Set<string>>(() => new Set());
   const [erroresCliente, setErroresCliente] = useState<SumateErrores>({});
   const [modalidad, setModalidad] = useState("");
+  const [apto, setApto] = useState("");
+  // Copia del apto ya preparada (las fotos se achican antes de enviarse).
+  const [archivoApto, setArchivoApto] = useState<File | null>(null);
+  const [errorArchivo, setErrorArchivo] = useState<string | null>(null);
+  const [preparandoArchivo, setPreparandoArchivo] = useState(false);
   const [marcas, setMarcas] = useState<number[]>([0]);
   const siguienteMarca = useRef(1);
   const formRef = useRef<HTMLFormElement>(null);
@@ -223,13 +241,16 @@ export function SumateForm({ codigo, invitadoPor }: Props) {
   const conPuntero = useRef(false);
 
   const visibles = PREGUNTAS.filter(
-    (p) => !p.soloDistancia || modalidad === "distancia",
+    (p) =>
+      (!p.soloDistancia || modalidad === "distancia") &&
+      (!p.soloAptoSi || apto === "si"),
   );
   const pregunta = visibles[Math.min(actual, visibles.length - 1)];
   const ultima = actual >= visibles.length - 1;
   const errores: SumateErrores = {
     ...(state.status === "error" ? state.errores : undefined),
     ...erroresCliente,
+    ...(errorArchivo ? { apto_archivo: errorArchivo } : undefined),
   };
 
   // Si el servidor marca errores, vuelve a la primera pregunta que tenga alguno
@@ -287,6 +308,7 @@ export function SumateForm({ codigo, invitadoPor }: Props) {
   }
 
   function avanzar() {
+    if (pregunta.id === "apto_archivo" && (preparandoArchivo || errorArchivo)) return;
     const encontrados = erroresDePregunta(pregunta);
     setErroresCliente(encontrados);
     if (Object.keys(encontrados).length > 0) return;
@@ -305,6 +327,7 @@ export function SumateForm({ codigo, invitadoPor }: Props) {
       }
     }
     const formData = new FormData(formRef.current!);
+    if (archivoApto && apto === "si") formData.set("apto_archivo", archivoApto);
     startTransition(() => formAction(formData));
   }
 
@@ -484,6 +507,17 @@ export function SumateForm({ codigo, invitadoPor }: Props) {
                 pregunta={p}
                 errores={errores}
                 setModalidad={setModalidad}
+                setApto={setApto}
+                archivoApto={
+                  <ArchivoApto
+                    archivo={archivoApto}
+                    onCambio={setArchivoApto}
+                    onError={setErrorArchivo}
+                    procesando={preparandoArchivo}
+                    setProcesando={setPreparandoArchivo}
+                    invalido={Boolean(errores.apto_archivo)}
+                  />
+                }
                 marcas={marcas}
                 setMarcas={setMarcas}
                 siguienteMarca={siguienteMarca}
@@ -737,6 +771,9 @@ type CamposProps = {
   pregunta: Pregunta;
   errores: SumateErrores;
   setModalidad: (m: string) => void;
+  setApto: (a: string) => void;
+  /** El selector de la copia del apto (vive en el formulario para no perder el archivo). */
+  archivoApto: React.ReactNode;
   marcas: number[];
   setMarcas: React.Dispatch<React.SetStateAction<number[]>>;
   siguienteMarca: React.RefObject<number>;
@@ -749,6 +786,8 @@ function Campos({
   pregunta,
   errores,
   setModalidad,
+  setApto,
+  archivoApto,
   marcas,
   setMarcas,
   siguienteMarca,
@@ -975,7 +1014,7 @@ function Campos({
     case "lugar":
       return (
         <>
-          {opciones("lugar_tipo", Object.entries(LUGARES))}
+          {opciones("lugar_tipo", Object.entries(LUGARES), "checkbox")}
           <Etiquetado id="lugar" label="¿Cuál? El nombre del lugar o el barrio">
             <input
               id="lugar"
@@ -995,7 +1034,9 @@ function Campos({
         </>
       );
     case "apto":
-      return opciones("apto_medico", Object.entries(APTO_FORM));
+      return opciones("apto_medico", Object.entries(APTO_FORM), "radio", setApto);
+    case "apto_archivo":
+      return archivoApto;
     case "lesiones":
       return (
         <Etiquetado id="lesiones" label="Lesiones" oculto>

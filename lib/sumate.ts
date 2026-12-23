@@ -54,7 +54,7 @@ export const sumateSchema = z
     acepta: z.literal(true, { message: "Para enviar tenés que aceptar los Términos y la Política de privacidad." }),
   })
   // Dónde entrena solo importa a distancia: en presencial entrena en la pista con el grupo.
-  .transform((d) => (d.modalidad === "distancia" ? d : { ...d, lugar_tipo: null, lugar: null, lugar_medido: null }));
+  .transform((d) => (d.modalidad === "distancia" ? d : { ...d, lugar_tipo: [], lugar: null, lugar_medido: null }));
 
 export type SumateCampo =
   | "nombre"
@@ -74,6 +74,7 @@ export type SumateCampo =
   | "lugar"
   | "lugar_medido"
   | "apto_medico"
+  | "apto_archivo"
   | "lesiones"
   | "mensaje"
   | "acepta";

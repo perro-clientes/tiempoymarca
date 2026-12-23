@@ -144,13 +144,28 @@ export function AlumnoForm({ alumno, profeIds = [], profes, esAdmin, volverA, in
               />
               {modalidad !== "presencial" ? (
                 <>
-                  <SelectField
-                    name="lugar_tipo"
-                    label="Dónde entrena"
-                    defaultValue={v.lugar_tipo}
-                    error={e?.lugar_tipo}
-                    opciones={Object.entries(LUGARES)}
-                  />
+                  <fieldset className="sm:col-span-2">
+                    <legend className="mb-1.5 text-sm font-medium">
+                      Dónde entrena <span className="font-normal text-muted-foreground">(puede ser más de uno)</span>
+                    </legend>
+                    <div className="flex flex-wrap gap-x-4 gap-y-1">
+                      {Object.entries(LUGARES).map(([valor, label]) => (
+                        <label key={valor} className="flex min-h-9 cursor-pointer items-center gap-2">
+                          <input
+                            type="checkbox"
+                            name="lugar_tipo"
+                            value={valor}
+                            defaultChecked={v.lugar_tipo.includes(valor)}
+                            className="size-4 accent-bordo"
+                          />
+                          {label}
+                        </label>
+                      ))}
+                    </div>
+                    {e?.lugar_tipo ? (
+                      <p className="mt-1 text-sm font-medium text-[#861A10]">{e.lugar_tipo}</p>
+                    ) : null}
+                  </fieldset>
                   <Field name="lugar" label="Lugar" maxLength={120} defaultValue={v.lugar} error={e?.lugar} />
                   <SelectField
                     name="lugar_medido"
@@ -519,7 +534,7 @@ function desdeAlumno(alumno: AlumnoRow | undefined, profeIds: string[]): AlumnoV
     mejores_marcas: leerMarcas(alumno?.mejores_marcas),
     registro: alumno?.registro ?? [],
     registro_detalle: s(alumno?.registro_detalle),
-    lugar_tipo: s(alumno?.lugar_tipo),
+    lugar_tipo: alumno?.lugar_tipo ?? [],
     lugar: s(alumno?.lugar),
     lugar_medido: s(alumno?.lugar_medido),
     apto_medico: s(alumno?.apto_medico),

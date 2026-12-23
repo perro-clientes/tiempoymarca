@@ -36,7 +36,10 @@ export const camposCorredor = {
     .array(z.enum(claves(REGISTROS)))
     .transform((r) => [...new Set(r)]),
   registro_detalle: textoOpcional(120, "Este campo"),
-  lugar_tipo: opcionDe(LUGARES, "Elegí dónde entrena."),
+  // Varias opciones: puede entrenar en la pista y en la calle.
+  lugar_tipo: z
+    .array(z.enum(claves(LUGARES), "Elegí dónde entrena."))
+    .transform((l) => [...new Set(l)]),
   lugar: textoOpcional(120, "El lugar"),
   lugar_medido: opcionDe(LUGAR_MEDIDO, "Elegí una opción."),
   apto_medico: opcionDe(APTO_MEDICO, "Elegí una opción."),
@@ -57,7 +60,7 @@ export function leerCamposCorredor(formData: FormData) {
     mejores_marcas: marcasDelFormulario(formData),
     registro: formData.getAll("registro").map(String),
     registro_detalle: s("registro_detalle"),
-    lugar_tipo: s("lugar_tipo"),
+    lugar_tipo: formData.getAll("lugar_tipo").map(String),
     lugar: s("lugar"),
     lugar_medido: s("lugar_medido"),
     apto_medico: s("apto_medico"),

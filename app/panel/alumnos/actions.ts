@@ -6,6 +6,8 @@ import { z } from "zod";
 import { getCurrentProfe } from "@/lib/auth/profe";
 import { esInteresado, type EstadoAlumno, type EstadoInteresado } from "@/lib/alumnos";
 import { camposCorredor, leerCamposCorredor } from "@/lib/alumnos-campos";
+import { BUCKET_APTOS } from "@/lib/apto";
+import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
 
 // Alumnos. Usan la sesión del profe: la base decide qué puede ver y cambiar cada uno
@@ -131,7 +133,7 @@ export async function saveAlumno(_prev: AlumnoFormState, formData: FormData): Pr
   const datos = parsed.data;
   const registro =
     datos.modalidad === "presencial"
-      ? { ...datos, km_semanales: null, lugar_tipo: null, lugar: null, lugar_medido: null }
+      ? { ...datos, km_semanales: null, lugar_tipo: [], lugar: null, lugar_medido: null }
       : datos;
 
   let id = alumnoId;
@@ -224,7 +226,7 @@ export async function deleteAlumno(alumnoId: string, nombreConfirmado: string): 
   const supabase = await createClient();
   const { data: alumno } = await supabase
     .from("alumnos")
-    .select("nombre, apellido, estado")
+    .select("nombre, apellido, estado, apto_medico_archivo")
     .eq("id", alumnoId)
     .maybeSingle();
   if (!alumno) return { ok: false, message: "No encontramos a este alumno." };
@@ -241,6 +243,8 @@ export async function deleteAlumno(alumnoId: string, nombreConfirmado: string): 
     console.error("[alumnos] No se pudo eliminar:", error.message);
     return { ok: false, message: ERROR_GENERAL };
   }
+  // La copia del apto es un dato de salud: se borra con el alumno (todo lo de su carpeta).
+  if (alumno.apto_medico_archivo) await borrarAptos(alumnoId);
   redirect(alumno.estado === "descartado" ? "/panel/alumnos/interesados" : "/panel/alumnos");
 }
 
@@ -379,4 +383,17 @@ export async function pasarAAlumno(
   }
   refresh();
   return { ok: true };
+}
+
+/** Borra los archivos del apto de un alumno. Si falla, queda en el log para borrarlo a mano. */
+async function borrarAptos(alumnoId: string) {
+  const admin = createAdminClient();
+  if (!admin) return;
+  const bucket = admin.storage.from(BUCKET_APTOS);
+  const { data: archivos, error } = await bucket.list(alumnoId);
+  const rutas = (archivos ?? []).map((a) => `${alumnoId}/${a.name}`);
+  const { error: borrarError } = rutas.length ? await bucket.remove(rutas) : { error: null };
+  if (error || borrarError) {
+    console.error("[alumnos] No se pudo borrar el apto de", alumnoId, (error ?? borrarError)?.message);
+  }
 }
