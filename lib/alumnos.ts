@@ -10,10 +10,84 @@ export const MODALIDADES: Record<Modalidad, { label: string; detalle: string }> 
 };
 
 export const ESTADOS: Record<EstadoAlumno, { label: string; className: string }> = {
+  nuevo: { label: "Nuevo", className: "bg-[#DCE8F6] text-[#1D4A7A]" },
+  en_contacto: { label: "En contacto", className: "bg-[#ECE3F4] text-[#4A2A73]" },
   activo: { label: "Activo", className: "bg-[#E1F0E8] text-[#1B5238]" },
   pausado: { label: "En pausa", className: "bg-[#FBEACB] text-[#6E4300]" },
   baja: { label: "De baja", className: "bg-[#F1E8EB] text-muted-foreground" },
+  descartado: { label: "Descartado", className: "bg-[#F1E8EB] text-muted-foreground" },
 };
+
+/** Estados de quien ya es alumno, y de quien llegó por el link y todavía no lo es. */
+export const ESTADOS_ALUMNO = ["activo", "pausado", "baja"] as const satisfies EstadoAlumno[];
+export const ESTADOS_INTERESADO = ["nuevo", "en_contacto", "descartado"] as const satisfies EstadoAlumno[];
+export type EstadoInteresado = (typeof ESTADOS_INTERESADO)[number];
+export const esInteresado = (estado: EstadoAlumno): estado is EstadoInteresado =>
+  (ESTADOS_INTERESADO as readonly string[]).includes(estado);
+
+/** Para listas de alumnos (no interesados): la base garantiza que un alumno tiene modalidad. */
+export const tieneModalidad = <T extends { modalidad: Modalidad | null }>(a: T): a is T & { modalidad: Modalidad } =>
+  a.modalidad !== null;
+
+/** Etiqueta de la modalidad; quien llega por el link puede no haberla elegido. */
+export const modalidadTexto = (m: Modalidad | null) => (m ? MODALIDADES[m].label : "No sabe");
+
+// Datos que pide el equipo (formulario de /sumate y ficha del alumno). Se guardan por valor.
+
+/** Las mismas opciones de experiencia del formulario de contacto. Se guarda la etiqueta. */
+export const EXPERIENCIAS = [
+  "Estoy empezando",
+  "Corro hace menos de un año",
+  "Corro hace más de un año",
+  "Compito regularmente",
+] as const;
+
+export const DISTANCIAS_MARCA = ["3 km", "5 km", "10 km", "15 km", "21 km", "42 km"] as const;
+export type Marca = { distancia: string; tiempo: string };
+
+/** Lee mejores_marcas (jsonb) sin confiar en su forma. */
+export function leerMarcas(valor: unknown): Marca[] {
+  if (!Array.isArray(valor)) return [];
+  return valor.flatMap((m) =>
+    m && typeof m === "object" && typeof m.distancia === "string" && typeof m.tiempo === "string"
+      ? [{ distancia: m.distancia, tiempo: m.tiempo }]
+      : [],
+  );
+}
+
+/** "51:10", "1:45:30" o "24:05": minutos y segundos, con horas opcionales. */
+export const TIEMPO_MARCA = /^(\d{1,2}:)?[0-5]?\d:[0-5]\d$/;
+
+export const REGISTROS = {
+  reloj: "Reloj",
+  celular: "Celular",
+  app: "App",
+  no_registra: "No registro",
+} as const;
+export type Registro = keyof typeof REGISTROS;
+
+export const LUGARES = {
+  pista: "Pista",
+  plaza: "Plaza o parque",
+  calle: "Calle",
+  cinta: "Cinta",
+  otro: "Otro",
+} as const;
+export type LugarTipo = keyof typeof LUGARES;
+
+export const LUGAR_MEDIDO = { si: "Sí", no: "No", no_se: "No sé" } as const;
+export type LugarMedido = keyof typeof LUGAR_MEDIDO;
+
+export const APTO_MEDICO = { si: "Sí", no: "No", tramitando: "Lo está tramitando" } as const;
+export type AptoMedico = keyof typeof APTO_MEDICO;
+
+/** Veces por semana: 6 quiere decir "6 o más". */
+export const VECES_POR_SEMANA = [1, 2, 3, 4, 5, 6] as const;
+export const vecesTexto = (n: number | null) => (n == null ? null : n >= 6 ? "6 o más por semana" : `${n} por semana`);
+
+/** Busca la etiqueta de un valor guardado; si no la conoce, muestra el valor. */
+export const etiqueta = <T extends Record<string, string>>(opciones: T, valor: string | null) =>
+  valor == null ? null : ((opciones as Record<string, string>)[valor] ?? valor);
 
 /** Días de la semana: 1 es lunes y 7 es domingo, como en la base. */
 export const DIAS = [

@@ -8,7 +8,9 @@ import { Avatar } from "@/components/panel/avatar";
 import { BackLink } from "@/components/panel/back-link";
 import { PanelCard } from "@/components/panel/panel-card";
 import { getCurrentProfe } from "@/lib/auth/profe";
+import { ESTADOS_ALUMNO, tieneModalidad } from "@/lib/alumnos";
 import { avatarPublicUrl } from "@/lib/avatars";
+import { absoluteUrl } from "@/lib/site-url";
 import { createClient } from "@/lib/supabase/server";
 import { cn } from "@/lib/utils";
 
@@ -32,7 +34,7 @@ export default async function Page({ params }: PageProps<"/panel/equipo/[id]">) 
   const supabase = await createClient();
   const { data: p } = await supabase
     .from("profes")
-    .select("id, email, nombre, apellido, es_admin, activo, invitacion_pendiente, invitado_at, avatar_path, created_at")
+    .select("id, email, nombre, apellido, es_admin, activo, invitacion_pendiente, invitado_at, avatar_path, created_at, link_codigo")
     .eq("id", id)
     .maybeSingle();
   if (!p) notFound();
@@ -49,16 +51,29 @@ export default async function Page({ params }: PageProps<"/panel/equipo/[id]">) 
     const { data, error } = await supabase
       .from("alumnos")
       .select("id, nombre, apellido, modalidad, estado, alumno_profes(profe_id)")
+      .in("estado", [...ESTADOS_ALUMNO])
       .order("nombre")
       .order("apellido");
     if (error) console.error("[equipo] No se pudieron leer los alumnos:", error.message);
-    const filas = (data ?? []).map(({ alumno_profes, ...a }) => ({
+    const filas = (data ?? []).filter(tieneModalidad).map(({ alumno_profes, ...a }) => ({
       ...a,
       suyo: alumno_profes.some((ap) => ap.profe_id === p.id),
       profes: alumno_profes.length,
     }));
     alumnos = filas.filter((a) => a.suyo);
     candidatos = filas.filter((a) => !a.suyo && a.estado !== "baja");
+  }
+
+  // Referidos: quienes llegaron por su link. El admin los ve a todos; el profe, los suyos.
+  let referidos: { llegaron: number; alumnos: number } | null = null;
+  if (verAlumnos) {
+    const { data, error } = await supabase.from("alumnos").select("estado").eq("referido_por", p.id);
+    if (error) console.error("[equipo] No se pudieron leer los referidos:", error.message);
+    const filas = data ?? [];
+    referidos = {
+      llegaron: filas.length,
+      alumnos: filas.filter((r) => (ESTADOS_ALUMNO as readonly string[]).includes(r.estado)).length,
+    };
   }
 
   return (
@@ -110,7 +125,24 @@ export default async function Page({ params }: PageProps<"/panel/equipo/[id]">) 
             ) : (
               <Fila label="En el equipo desde">{fecha.format(new Date(p.created_at))}</Fila>
             )}
+            {verAlumnos ? (
+              <Fila label="Su link">{p.link_codigo ? absoluteUrl(`/sumate/${p.link_codigo}`).replace(/^https?:\/\//, "") : null}</Fila>
+            ) : null}
           </dl>
+          {referidos ? (
+            <div className="grid grid-cols-2 gap-2 border-t border-line pt-3">
+              <div className="flex flex-col">
+                <span className="font-display text-2xl font-black leading-none text-ink">{referidos.llegaron}</span>
+                <span className="text-xs text-muted-foreground">
+                  {referidos.llegaron === 1 ? "llegó por su link" : "llegaron por su link"}
+                </span>
+              </div>
+              <div className="flex flex-col">
+                <span className="font-display text-2xl font-black leading-none text-ink">{referidos.alumnos}</span>
+                <span className="text-xs text-muted-foreground">{referidos.alumnos === 1 ? "es alumno" : "son alumnos"}</span>
+              </div>
+            </div>
+          ) : null}
         </PanelCard>
 
         {verAlumnos ? (

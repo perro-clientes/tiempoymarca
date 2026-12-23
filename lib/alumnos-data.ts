@@ -1,4 +1,5 @@
 import "server-only";
+import { ESTADOS_ALUMNO } from "@/lib/alumnos";
 import { createClient } from "@/lib/supabase/server";
 
 export type ProfeOpcion = { id: string; nombre: string };
@@ -26,6 +27,19 @@ export async function nombresDeProfes(): Promise<Map<string, string>> {
   const { data, error } = await supabase.from("profes").select("id, email, nombre, apellido");
   if (error) console.error("[alumnos] No se pudieron leer los profes:", error.message);
   return new Map((data ?? []).map((p) => [p.id, nombreDe(p)]));
+}
+
+/** Cuántos hay en cada pestaña de Alumnos: alumnos actuales e interesados sin cerrar. */
+export async function cantidadesPestanas() {
+  const supabase = await createClient();
+  const [alumnos, interesados] = await Promise.all([
+    supabase
+      .from("alumnos")
+      .select("id", { count: "exact", head: true })
+      .in("estado", ESTADOS_ALUMNO.filter((e) => e !== "baja")),
+    supabase.from("alumnos").select("id", { count: "exact", head: true }).in("estado", ["nuevo", "en_contacto"]),
+  ]);
+  return { alumnos: alumnos.count ?? 0, interesados: interesados.count ?? 0 };
 }
 
 const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;

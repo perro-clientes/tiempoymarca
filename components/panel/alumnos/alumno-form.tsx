@@ -1,14 +1,29 @@
 "use client";
 
 import Link from "next/link";
-import { useActionState, useState } from "react";
+import { useActionState, useRef, useState } from "react";
+import { Plus, X } from "lucide-react";
 import { saveAlumno, type AlumnoFieldErrors, type AlumnoFormState, type AlumnoValores } from "@/app/panel/alumnos/actions";
 import { FormError } from "@/components/auth/auth-shell";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
-import { DIAS, MODALIDADES, type AlumnoRow, type Modalidad } from "@/lib/alumnos";
+import {
+  APTO_MEDICO,
+  DIAS,
+  DISTANCIAS_MARCA,
+  EXPERIENCIAS,
+  LUGAR_MEDIDO,
+  LUGARES,
+  MODALIDADES,
+  REGISTROS,
+  VECES_POR_SEMANA,
+  leerMarcas,
+  type AlumnoRow,
+  type Marca,
+  type Modalidad,
+} from "@/lib/alumnos";
 import type { ProfeOpcion } from "@/lib/alumnos-data";
 import { cn } from "@/lib/utils";
 import { PanelCard } from "../panel-card";
@@ -23,12 +38,14 @@ type Props = {
   esAdmin: boolean;
   /** Para volver: la lista en el alta, la ficha en la edición. */
   volverA: string;
+  /** Llegó por el link y todavía no es alumno: puede seguir sin modalidad y sin profe. */
+  interesado?: boolean;
 };
 
 const initialState: AlumnoFormState = { status: "idle" };
 
 /** Formulario del alumno: alta y edición. Los campos de entrenamiento cambian según la modalidad. */
-export function AlumnoForm({ alumno, profeIds = [], profes, esAdmin, volverA }: Props) {
+export function AlumnoForm({ alumno, profeIds = [], profes, esAdmin, volverA, interesado = false }: Props) {
   const [state, action, pending] = useActionState(saveAlumno, initialState);
   const [modalidad, setModalidad] = useState<Modalidad | null>(alumno?.modalidad ?? null);
   const e = state.status === "error" ? state.fieldErrors : undefined;
@@ -73,7 +90,7 @@ export function AlumnoForm({ alumno, profeIds = [], profes, esAdmin, volverA }: 
                     type="radio"
                     name="modalidad"
                     value={m}
-                    required
+                    required={!interesado}
                     checked={modalidad === m}
                     onChange={() => setModalidad(m)}
                     className="mt-1 accent-bordo"
@@ -87,31 +104,29 @@ export function AlumnoForm({ alumno, profeIds = [], profes, esAdmin, volverA }: 
             </fieldset>
             {e?.modalidad ? <ErrorText id="modalidad-error">{e.modalidad}</ErrorText> : null}
 
-            {modalidad === "distancia" ? (
-              <div className="grid gap-4 sm:grid-cols-2">
-                <Field
-                  name="objetivo"
-                  label="Objetivo"
-                  maxLength={120}
-                  defaultValue={v.objetivo}
-                  error={e?.objetivo}
-                  hint="Por ejemplo, la carrera que prepara."
-                />
-                <Field
-                  name="fecha_objetivo"
-                  label="Fecha de la carrera"
-                  type="date"
-                  defaultValue={v.fecha_objetivo}
-                  error={e?.fecha_objetivo}
-                />
-                <Dias label="Días que puede entrenar" dias={dias} max={7} />
-                <Field
-                  name="experiencia"
-                  label="Hace cuánto corre"
-                  maxLength={60}
-                  defaultValue={v.experiencia}
-                  error={e?.experiencia}
-                />
+            {modalidad ? null : (
+              <p className="text-muted-foreground">
+                {interesado ? "Todavía no eligió. Se define al pasarlo a alumno." : "Elegí la modalidad."}
+              </p>
+            )}
+            <div className="grid gap-4 sm:grid-cols-2">
+              <Field
+                name="objetivo"
+                label="Objetivo"
+                maxLength={120}
+                defaultValue={v.objetivo}
+                error={e?.objetivo}
+                hint="Por ejemplo, la carrera que prepara."
+              />
+              <Field name="fecha_objetivo" label="Fecha de la carrera" type="date" defaultValue={v.fecha_objetivo} error={e?.fecha_objetivo} />
+              <SelectField
+                name="veces_por_semana"
+                label="Veces por semana"
+                defaultValue={v.veces_por_semana}
+                error={e?.veces_por_semana}
+                opciones={VECES_POR_SEMANA.map((n) => [String(n), n === 6 ? "6 o más" : String(n)])}
+              />
+              {modalidad === "distancia" ? (
                 <Field
                   name="km_semanales"
                   label="Km por semana hoy"
@@ -120,18 +135,90 @@ export function AlumnoForm({ alumno, profeIds = [], profes, esAdmin, volverA }: 
                   defaultValue={v.km_semanales}
                   error={e?.km_semanales}
                 />
-              </div>
-            ) : modalidad === "presencial" ? (
-              <Dias label="Días que va a la pista" dias={dias} max={6} />
-            ) : (
-              <p className="text-muted-foreground">Elegí la modalidad para ver sus datos de entrenamiento.</p>
-            )}
+              ) : null}
+              <Dias
+                label={modalidad === "presencial" ? "Días que va a la pista" : "Días que puede entrenar"}
+                dias={dias}
+                max={modalidad === "presencial" ? 6 : 7}
+              />
+              {modalidad !== "presencial" ? (
+                <>
+                  <SelectField
+                    name="lugar_tipo"
+                    label="Dónde entrena"
+                    defaultValue={v.lugar_tipo}
+                    error={e?.lugar_tipo}
+                    opciones={Object.entries(LUGARES)}
+                  />
+                  <Field name="lugar" label="Lugar" maxLength={120} defaultValue={v.lugar} error={e?.lugar} />
+                  <SelectField
+                    name="lugar_medido"
+                    label="¿Está medido o marcado?"
+                    defaultValue={v.lugar_medido}
+                    error={e?.lugar_medido}
+                    opciones={Object.entries(LUGAR_MEDIDO)}
+                  />
+                </>
+              ) : null}
+            </div>
+          </PanelCard>
+
+          <PanelCard title="Cómo corre">
+            <div className="grid gap-4 sm:grid-cols-2">
+              <Field
+                name="experiencia"
+                label="Experiencia"
+                maxLength={60}
+                defaultValue={v.experiencia}
+                error={e?.experiencia}
+                list="experiencias"
+              />
+              <datalist id="experiencias">
+                {EXPERIENCIAS.map((x) => (
+                  <option key={x} value={x} />
+                ))}
+              </datalist>
+              <Field
+                name="registro_detalle"
+                label="Reloj o app"
+                maxLength={120}
+                defaultValue={v.registro_detalle}
+                error={e?.registro_detalle}
+              />
+              <fieldset className="sm:col-span-2">
+                <legend className="mb-1.5 text-sm font-medium">
+                  Cómo registra sus entrenamientos <span className="font-normal text-muted-foreground">(opcional)</span>
+                </legend>
+                <div className="flex flex-wrap gap-x-4 gap-y-1">
+                  {Object.entries(REGISTROS).map(([valor, label]) => (
+                    <label key={valor} className="flex min-h-9 cursor-pointer items-center gap-2">
+                      <input
+                        type="checkbox"
+                        name="registro"
+                        value={valor}
+                        defaultChecked={v.registro.includes(valor)}
+                        className="size-4 accent-bordo"
+                      />
+                      {label}
+                    </label>
+                  ))}
+                </div>
+              </fieldset>
+            </div>
+            <MarcasField key={JSON.stringify(v.mejores_marcas)} marcas={v.mejores_marcas} error={e?.mejores_marcas} />
           </PanelCard>
         </div>
 
         <div className="flex flex-col gap-4">
-          {esAdmin ? <ProfesField profes={profes} elegidos={v.profes} error={e?.profes} /> : null}
+          {esAdmin ? <ProfesField profes={profes} elegidos={v.profes} error={e?.profes} interesado={interesado} /> : null}
           <PanelCard title="Salud">
+            <SelectField
+              name="apto_medico"
+              label="Apto médico vigente"
+              defaultValue={v.apto_medico}
+              error={e?.apto_medico}
+              opciones={Object.entries(APTO_MEDICO)}
+            />
             <TextField
               name="lesiones"
               label="Lesiones o molestias"
@@ -166,12 +253,24 @@ export function AlumnoForm({ alumno, profeIds = [], profes, esAdmin, volverA }: 
   );
 }
 
-function ProfesField({ profes, elegidos, error }: { profes: ProfeOpcion[]; elegidos: string[]; error?: string }) {
+function ProfesField({
+  profes,
+  elegidos,
+  error,
+  interesado,
+}: {
+  profes: ProfeOpcion[];
+  elegidos: string[];
+  error?: string;
+  interesado: boolean;
+}) {
   return (
     <PanelCard title="Profes">
       <fieldset className="flex flex-col gap-1" aria-describedby={error ? "profes-error" : "profes-ayuda"}>
         <legend id="profes-ayuda" className="mb-2 text-muted-foreground">
-          Solo ven a este alumno los profes que marques (y los admin).
+          {interesado
+            ? "Solo lo ven los profes que marques (y los admin). Puede quedar sin profe hasta pasarlo a alumno."
+            : "Solo ven a este alumno los profes que marques (y los admin)."}
         </legend>
         {profes.map((p) => (
           <label key={p.id} className="flex min-h-9 cursor-pointer items-center gap-2.5">
@@ -223,9 +322,11 @@ type FieldProps = {
   defaultValue?: string | null;
   error?: string;
   hint?: string;
+  /** Id de un <datalist> con sugerencias. */
+  list?: string;
 };
 
-function Field({ name, label, type = "text", required, maxLength, inputMode, defaultValue, error, hint }: FieldProps) {
+function Field({ name, label, type = "text", required, maxLength, inputMode, defaultValue, error, hint, list }: FieldProps) {
   const describedBy = [hint ? `${name}-hint` : null, error ? `${name}-error` : null].filter(Boolean).join(" ");
   return (
     <div className="grid content-start gap-1.5">
@@ -241,6 +342,7 @@ function Field({ name, label, type = "text", required, maxLength, inputMode, def
         required={required}
         maxLength={maxLength}
         inputMode={inputMode}
+        list={list}
         autoComplete="off"
         defaultValue={defaultValue ?? ""}
         aria-invalid={error ? true : undefined}
@@ -253,6 +355,108 @@ function Field({ name, label, type = "text", required, maxLength, inputMode, def
       ) : null}
       {error ? <ErrorText id={`${name}-error`}>{error}</ErrorText> : null}
     </div>
+  );
+}
+
+type SelectFieldProps = Pick<FieldProps, "name" | "label" | "defaultValue" | "error"> & {
+  opciones: [string, string][];
+};
+
+function SelectField({ name, label, defaultValue, error, opciones }: SelectFieldProps) {
+  return (
+    <div className="grid content-start gap-1.5">
+      <Label htmlFor={name}>
+        {label}
+        <span className="font-normal text-muted-foreground"> (opcional)</span>
+      </Label>
+      <select
+        id={name}
+        name={name}
+        defaultValue={defaultValue ?? ""}
+        aria-invalid={error ? true : undefined}
+        aria-describedby={error ? `${name}-error` : undefined}
+        className="h-10 w-full rounded-lg border border-input bg-card px-3 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+      >
+        <option value="">Sin cargar</option>
+        {opciones.map(([valor, texto]) => (
+          <option key={valor} value={valor}>
+            {texto}
+          </option>
+        ))}
+      </select>
+      {error ? <ErrorText id={`${name}-error`}>{error}</ErrorText> : null}
+    </div>
+  );
+}
+
+const MAX_MARCAS = 8;
+
+/** Mejores marcas: distancia y tiempo, con filas que se suman y se sacan. */
+function MarcasField({ marcas, error }: { marcas: Marca[]; error?: string }) {
+  const inicial = marcas.length ? marcas : [{ distancia: "", tiempo: "" }];
+  const [filas, setFilas] = useState(() => inicial.map((m, i) => ({ key: i, ...m })));
+  const siguiente = useRef(inicial.length);
+  return (
+    <fieldset className="flex flex-col gap-2 border-t border-line pt-3" aria-describedby={error ? "mejores_marcas-error" : "marcas-ayuda"}>
+      <legend className="sr-only">Mejores marcas</legend>
+      <p className="text-sm font-medium">
+        Mejores marcas <span className="font-normal text-muted-foreground">(opcional)</span>
+      </p>
+      <p id="marcas-ayuda" className="-mt-1 text-xs text-muted-foreground">
+        Tiempo como 24:30 o 1:45:30.
+      </p>
+      {filas.map((f, i) => (
+        <div key={f.key} className="flex items-center gap-2">
+          <label htmlFor={`marca-distancia-${f.key}`} className="sr-only">
+            Distancia de la marca {i + 1}
+          </label>
+          <select
+            id={`marca-distancia-${f.key}`}
+            name="marca_distancia"
+            defaultValue={f.distancia}
+            className="h-10 w-28 shrink-0 rounded-lg border border-input bg-card px-2 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          >
+            <option value="">Distancia</option>
+            {[...new Set([...DISTANCIAS_MARCA, ...(f.distancia ? [f.distancia] : [])])].map((x) => (
+              <option key={x} value={x}>
+                {x}
+              </option>
+            ))}
+          </select>
+          <label htmlFor={`marca-tiempo-${f.key}`} className="sr-only">
+            Tiempo de la marca {i + 1}
+          </label>
+          <Input
+            id={`marca-tiempo-${f.key}`}
+            name="marca_tiempo"
+            defaultValue={f.tiempo}
+            placeholder="Tiempo"
+            maxLength={8}
+            autoComplete="off"
+            className="h-10 min-w-0 flex-1 text-sm"
+          />
+          <button
+            type="button"
+            onClick={() => setFilas((prev) => prev.filter((x) => x.key !== f.key))}
+            aria-label={`Sacar la marca ${i + 1}`}
+            className="inline-flex size-8 shrink-0 items-center justify-center rounded-full text-muted-foreground hover:bg-pink hover:text-bordo focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          >
+            <X aria-hidden="true" className="size-4" />
+          </button>
+        </div>
+      ))}
+      {filas.length < MAX_MARCAS ? (
+        <button
+          type="button"
+          onClick={() => setFilas((prev) => [...prev, { key: siguiente.current++, distancia: "", tiempo: "" }])}
+          className="inline-flex w-fit items-center gap-1.5 text-sm font-bold text-bordo hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+        >
+          <Plus aria-hidden="true" className="size-4" />
+          Sumar marca
+        </button>
+      ) : null}
+      {error ? <ErrorText id="mejores_marcas-error">{error}</ErrorText> : null}
+    </fieldset>
   );
 }
 
@@ -308,6 +512,14 @@ function desdeAlumno(alumno: AlumnoRow | undefined, profeIds: string[]): AlumnoV
     km_semanales: s(alumno?.km_semanales),
     lesiones: s(alumno?.lesiones),
     notas_equipo: s(alumno?.notas_equipo),
+    veces_por_semana: s(alumno?.veces_por_semana),
+    mejores_marcas: leerMarcas(alumno?.mejores_marcas),
+    registro: alumno?.registro ?? [],
+    registro_detalle: s(alumno?.registro_detalle),
+    lugar_tipo: s(alumno?.lugar_tipo),
+    lugar: s(alumno?.lugar),
+    lugar_medido: s(alumno?.lugar_medido),
+    apto_medico: s(alumno?.apto_medico),
     profes: profeIds,
   };
 }

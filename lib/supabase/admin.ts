@@ -4,8 +4,8 @@ import type { Database } from "./database.types";
 
 /**
  * Cliente con la clave secreta del proyecto: saltea las reglas de acceso (RLS) y puede usar la API
- * de administración de Auth (invitar, borrar usuarios). Solo en el servidor y siempre después de
- * comprobar que quien lo pide es admin. Devuelve null si falta SUPABASE_SECRET_KEY.
+ * de administración de Auth (invitar, borrar usuarios). Solo en el servidor: en el panel, después de
+ * comprobar que quien lo pide es admin; en el formulario público de /sumate, después de validar el envío. Devuelve null si falta SUPABASE_SECRET_KEY.
  */
 export function createAdminClient() {
   const secretKey = process.env.SUPABASE_SECRET_KEY;

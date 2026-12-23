@@ -4,7 +4,8 @@ import { refresh } from "next/cache";
 import { redirect } from "next/navigation";
 import { z } from "zod";
 import { getCurrentProfe } from "@/lib/auth/profe";
-import type { EstadoAlumno } from "@/lib/alumnos";
+import { esInteresado, type EstadoAlumno, type EstadoInteresado } from "@/lib/alumnos";
+import { camposCorredor, leerCamposCorredor } from "@/lib/alumnos-campos";
 import { createClient } from "@/lib/supabase/server";
 
 // Alumnos. Usan la sesión del profe: la base decide qué puede ver y cambiar cada uno
@@ -12,7 +13,9 @@ import { createClient } from "@/lib/supabase/server";
 
 export type AlumnoFieldErrors = Partial<Record<
   "nombre" | "apellido" | "whatsapp" | "email" | "fecha_nacimiento" | "empezo_el" | "modalidad" | "objetivo" |
-  "fecha_objetivo" | "experiencia" | "km_semanales" | "lesiones" | "notas_equipo" | "profes",
+  "fecha_objetivo" | "experiencia" | "km_semanales" | "lesiones" | "notas_equipo" | "profes" |
+  "veces_por_semana" | "mejores_marcas" | "registro" | "registro_detalle" | "lugar_tipo" | "lugar" |
+  "lugar_medido" | "apto_medico",
   string
 >>;
 
@@ -49,7 +52,10 @@ const alumnoSchema = z.object({
     .transform((v) => v || null),
   fecha_nacimiento: fecha,
   empezo_el: fecha,
-  modalidad: z.enum(["distancia", "presencial"], "Elegí la modalidad."),
+  // Un interesado puede no tenerla todavía: eso se revisa abajo, según el estado.
+  modalidad: z
+    .union([z.literal(""), z.enum(["distancia", "presencial"], "Elegí la modalidad.")])
+    .transform((v) => (v === "" ? null : v)),
   dias: z.array(z.coerce.number().int().min(1).max(7)).transform((d) => [...new Set(d)].sort()),
   objetivo: opcional(120, "El objetivo"),
   fecha_objetivo: fecha,
@@ -61,6 +67,7 @@ const alumnoSchema = z.object({
     .transform((v) => (v === "" ? null : Number(v))),
   lesiones: opcional(1000, "Este campo"),
   notas_equipo: opcional(2000, "Las notas"),
+  ...camposCorredor,
 });
 
 const idSchema = z.uuid();
@@ -82,6 +89,7 @@ function leerFormulario(formData: FormData) {
     km_semanales: s("km_semanales"),
     lesiones: s("lesiones"),
     notas_equipo: s("notas_equipo"),
+    ...leerCamposCorredor(formData),
   };
 }
 
@@ -94,26 +102,38 @@ export async function saveAlumno(_prev: AlumnoFormState, formData: FormData): Pr
   if (alumnoId && !idSchema.safeParse(alumnoId).success) return { status: "error", message: ERROR_GENERAL, valores };
   if (!alumnoId && !profe.esAdmin) return { status: "error", message: SOLO_ADMIN, valores };
 
+  const supabase = await createClient();
+
+  // Un interesado (llegó por el link) puede seguir sin modalidad y sin profe. Un alumno, no.
+  let interesado = false;
+  if (alumnoId) {
+    const { data: actual } = await supabase.from("alumnos").select("estado").eq("id", alumnoId).maybeSingle();
+    if (!actual) return { status: "error", message: "No encontramos a este alumno.", valores };
+    interesado = esInteresado(actual.estado);
+  }
+
   const parsed = alumnoSchema.safeParse(valores);
   const profesOk = profesIds.every((id) => idSchema.safeParse(id).success);
+  const faltaModalidad = !interesado && parsed.success && parsed.data.modalidad === null;
+  const faltaProfe = profe.esAdmin && !interesado && profesIds.length === 0;
 
-  if (!parsed.success || !profesOk || (profe.esAdmin && profesIds.length === 0)) {
+  if (!parsed.success || !profesOk || faltaModalidad || faltaProfe) {
     const errors = parsed.success ? {} : z.flattenError(parsed.error).fieldErrors;
     const fieldErrors: AlumnoFieldErrors = Object.fromEntries(
       Object.entries(errors).map(([k, v]) => [k, (v as string[] | undefined)?.[0]]),
     );
-    if (profe.esAdmin && profesIds.length === 0) fieldErrors.profes = "Asigná al menos un profe.";
+    if (faltaModalidad) fieldErrors.modalidad = "Elegí la modalidad.";
+    if (faltaProfe) fieldErrors.profes = "Asigná al menos un profe.";
     return { status: "error", message: "Revisá los campos marcados.", fieldErrors, valores };
   }
 
-  // Lo que no corresponde a la modalidad no se guarda.
+  // Lo que no corresponde a la modalidad no se guarda: en presencial entrena en la pista con el grupo.
   const datos = parsed.data;
   const registro =
     datos.modalidad === "presencial"
-      ? { ...datos, objetivo: null, fecha_objetivo: null, experiencia: null, km_semanales: null }
+      ? { ...datos, km_semanales: null, lugar_tipo: null, lugar: null, lugar_medido: null }
       : datos;
 
-  const supabase = await createClient();
   let id = alumnoId;
 
   if (id) {
@@ -125,7 +145,7 @@ export async function saveAlumno(_prev: AlumnoFormState, formData: FormData): Pr
   } else {
     const { data, error } = await supabase
       .from("alumnos")
-      .insert({ ...registro, creado_por: profe.id })
+      .insert({ ...registro, modalidad: registro.modalidad, creado_por: profe.id })
       .select("id")
       .single();
     if (error || !data) {
@@ -208,7 +228,9 @@ export async function deleteAlumno(alumnoId: string, nombreConfirmado: string): 
     .eq("id", alumnoId)
     .maybeSingle();
   if (!alumno) return { ok: false, message: "No encontramos a este alumno." };
-  if (alumno.estado !== "baja") return { ok: false, message: "Primero dalo de baja." };
+  if (alumno.estado !== "baja" && alumno.estado !== "descartado") {
+    return { ok: false, message: esInteresado(alumno.estado) ? "Primero descartalo." : "Primero dalo de baja." };
+  }
   const esperado = `${alumno.nombre} ${alumno.apellido}`.toLowerCase();
   if (nombreConfirmado.trim().replace(/\s+/g, " ").toLowerCase() !== esperado) {
     return { ok: false, message: "El nombre no coincide." };
@@ -219,7 +241,7 @@ export async function deleteAlumno(alumnoId: string, nombreConfirmado: string): 
     console.error("[alumnos] No se pudo eliminar:", error.message);
     return { ok: false, message: ERROR_GENERAL };
   }
-  redirect("/panel/alumnos");
+  redirect(alumno.estado === "descartado" ? "/panel/alumnos/interesados" : "/panel/alumnos");
 }
 
 /** Suma o saca un profe en varios alumnos a la vez. Solo el admin. */
@@ -281,6 +303,79 @@ export async function asignarProfe(
       console.error("[alumnos] No se pudo sacar el profe:", error.message);
       return { ok: false, message: ERROR_GENERAL };
     }
+  }
+  refresh();
+  return { ok: true };
+}
+
+/**
+ * Mueve a un interesado entre nuevo, en contacto y descartado. Lo puede hacer el admin
+ * o un profe que lo tenga asignado (la base no deja tocar a los de otros).
+ */
+export async function setEstadoInteresado(alumnoId: string, estado: EstadoInteresado): Promise<AlumnoActionResult> {
+  await getCurrentProfe();
+  if (!idSchema.safeParse(alumnoId).success || !esInteresado(estado)) return { ok: false, message: ERROR_GENERAL };
+
+  const supabase = await createClient();
+  const { data: actual } = await supabase.from("alumnos").select("estado").eq("id", alumnoId).maybeSingle();
+  if (!actual) return { ok: false, message: "No encontramos a este interesado." };
+  if (!esInteresado(actual.estado)) return { ok: false, message: "Ya es alumno." };
+
+  const { error } = await supabase.from("alumnos").update({ estado }).eq("id", alumnoId);
+  if (error) {
+    console.error("[alumnos] No se pudo cambiar el estado del interesado:", error.message);
+    return { ok: false, message: error.hint === "solo_admin" ? SOLO_ADMIN : ERROR_GENERAL };
+  }
+  refresh();
+  return { ok: true };
+}
+
+const pasarSchema = z.object({
+  modalidad: z.enum(["distancia", "presencial"], "Elegí la modalidad."),
+  empezo_el: fecha,
+  profes: z.array(z.uuid()).min(1, "Asigná al menos un profe."),
+});
+
+export type PasarFieldErrors = Partial<Record<"modalidad" | "empezo_el" | "profes", string>>;
+export type PasarResult = { ok: true } | { ok: false; message: string; fieldErrors?: PasarFieldErrors };
+
+/** Pasa a un interesado a alumno activo, con su modalidad y sus profes. Solo el admin. */
+export async function pasarAAlumno(
+  alumnoId: string,
+  datos: { modalidad: string; empezo_el: string; profes: string[] },
+): Promise<PasarResult> {
+  const profe = await getCurrentProfe();
+  if (!profe.esAdmin) return { ok: false, message: SOLO_ADMIN };
+  if (!idSchema.safeParse(alumnoId).success) return { ok: false, message: ERROR_GENERAL };
+
+  const parsed = pasarSchema.safeParse(datos);
+  if (!parsed.success) {
+    const errors = z.flattenError(parsed.error).fieldErrors;
+    return {
+      ok: false,
+      message: "Revisá los campos marcados.",
+      fieldErrors: Object.fromEntries(Object.entries(errors).map(([k, v]) => [k, (v as string[] | undefined)?.[0]])),
+    };
+  }
+
+  const supabase = await createClient();
+  const { data: actual } = await supabase.from("alumnos").select("estado").eq("id", alumnoId).maybeSingle();
+  if (!actual) return { ok: false, message: "No encontramos a este interesado." };
+  if (!esInteresado(actual.estado)) return { ok: false, message: "Ya es alumno." };
+
+  // Primero los profes: si fallan, sigue como interesado y se puede volver a intentar.
+  const profesError = await sincronizarProfes(supabase, alumnoId, parsed.data.profes);
+  if (profesError) {
+    console.error("[alumnos] No se pudieron asignar los profes al pasar a alumno:", profesError);
+    return { ok: false, message: ERROR_GENERAL };
+  }
+  const { error } = await supabase
+    .from("alumnos")
+    .update({ estado: "activo", modalidad: parsed.data.modalidad, empezo_el: parsed.data.empezo_el })
+    .eq("id", alumnoId);
+  if (error) {
+    console.error("[alumnos] No se pudo pasar a alumno:", error.message);
+    return { ok: false, message: ERROR_GENERAL };
   }
   refresh();
   return { ok: true };
