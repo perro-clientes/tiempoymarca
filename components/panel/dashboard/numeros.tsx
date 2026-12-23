@@ -8,18 +8,26 @@ type Props = {
   nuevosDelMes: number;
   /** Solo para el admin: alumnos actuales sin ningún profe. */
   sinProfe: number | null;
+  /** Llegaron por el link y nadie les escribió todavía. */
+  interesadosNuevos: number;
 };
 
 /** Los números de arriba del dashboard. */
-export function Numeros({ activos, distancia, enPausa, nuevosDelMes, sinProfe }: Props) {
+export function Numeros({ activos, distancia, enPausa, nuevosDelMes, sinProfe, interesadosNuevos }: Props) {
   const presencial = activos - distancia;
   return (
-    <section aria-label="Resumen de alumnos" className="grid grid-cols-2 gap-3 md:grid-cols-4">
+    <section aria-label="Resumen de alumnos" className="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-5">
       <Numero
         label="Alumnos activos"
         valor={activos}
         detalle={`${distancia} a distancia · ${presencial} ${presencial === 1 ? "presencial" : "presenciales"}`}
         href="/panel/alumnos"
+      />
+      <Numero
+        label="Interesados nuevos"
+        valor={interesadosNuevos}
+        detalle={interesadosNuevos > 0 ? "Esperan que les escriban" : undefined}
+        href="/panel/alumnos/interesados"
       />
       <Numero label="En pausa" valor={enPausa} />
       <Numero label="Nuevos este mes" valor={nuevosDelMes} />

@@ -142,13 +142,24 @@ export const privacySections: LegalSection[] = [
             interesa, tu experiencia corriendo y, si querés, tu objetivo.
           </li>
           <li>
+            <strong>Formulario para sumarte al equipo</strong> (el link que te comparte un profe o el equipo): nombre y
+            apellido, fecha de nacimiento, número de WhatsApp, email si querés, tu experiencia corriendo, tus mejores
+            marcas, cómo registrás tus entrenamientos, cómo y dónde querés entrenar, tu objetivo, cuántas veces por semana
+            vas a entrenar y lo que quieras agregar. También guardamos por qué link llegaste y cuándo aceptaste esta
+            política.
+          </li>
+          <li>
+            <strong>Datos de salud, solo en el formulario para sumarte y si querés darlos:</strong> si tenés apto médico
+            vigente y si tenés alguna lesión o algo que tengamos que saber.
+          </li>
+          <li>
             <strong>Datos técnicos de navegación:</strong> información básica como tipo de dispositivo y navegador (ver
             punto 9).
           </li>
         </ul>
         <p>
-          Te pedimos que no incluyas en el formulario información sobre tu salud ni otros datos sensibles: si hace falta,
-          lo charlamos en persona.
+          Los datos de salud son datos sensibles: contestarlos es opcional y podés contarlos en persona. En el formulario
+          de contacto te pedimos que no incluyas información sobre tu salud ni otros datos sensibles.
         </p>
       </>
     ),
@@ -161,6 +172,14 @@ export const privacySections: LegalSection[] = [
         <ul>
           <li>Responder tu consulta por email o WhatsApp.</li>
           <li>Coordinar tu clase de prueba o enviarte información del plan o curso que te interesa.</li>
+          <li>
+            Si completás el formulario para sumarte: que el equipo te contacte y, si te sumás, armar y seguir tu
+            entrenamiento.
+          </li>
+          <li>
+            Los datos de salud, solo para cuidar tu entrenamiento. Los ven únicamente los profes que tenés asignados y
+            quienes administran el equipo.
+          </li>
           <li>
             Avisarte cuando haya novedades sobre lo que consultaste (por ejemplo, el lanzamiento del plan autoguiado), si
             así nos lo pediste.
@@ -176,7 +195,8 @@ export const privacySections: LegalSection[] = [
     body: (
       <p>
         Darnos tus datos es voluntario. Al marcar la casilla de aceptación y enviar el formulario, aceptás que los usemos
-        para los fines de esta política. Sin los datos de contacto no podemos responderte. Si sos menor de 18 años,
+        para los fines de esta política. Si además nos das datos de salud, nos das tu consentimiento expreso para usarlos
+        solo con el fin que se indica arriba. Sin los datos de contacto no podemos responderte. Si sos menor de 18 años,
         necesitás la autorización de tu madre, padre o tutor.
       </p>
     ),
@@ -189,7 +209,7 @@ export const privacySections: LegalSection[] = [
         Solo con los proveedores que necesitamos para operar el sitio y responderte: alojamiento web, envío de
         formularios y correo electrónico, y nuestro sistema de gestión de contactos. Acceden únicamente a lo necesario
         para prestar su servicio. Algunos pueden almacenar información fuera de la Argentina, con niveles de protección
-        adecuados.
+        adecuados. Los avisos por email que recibe el equipo cuando llega un formulario no incluyen datos de salud.
       </p>
     ),
   },
@@ -198,8 +218,9 @@ export const privacySections: LegalSection[] = [
     title: "Cuánto tiempo los guardamos",
     body: (
       <p>
-        Guardamos los datos de tu consulta durante [X] meses. Si no te sumás al equipo en ese plazo, los eliminamos.
-        Podés pedir que los borremos antes en cualquier momento.
+        Guardamos los datos de tu consulta durante [X] meses. Si no te sumás al equipo en ese plazo, los eliminamos. Si
+        te sumás, los guardamos [PLAZO MIENTRAS ENTRENES CON NOSOTROS Y DESPUÉS DE LA BAJA]. Podés pedir que los
+        borremos antes en cualquier momento.
       </p>
     ),
   },

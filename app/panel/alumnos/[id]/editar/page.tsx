@@ -3,7 +3,7 @@ import { notFound } from "next/navigation";
 import { AlumnoForm } from "@/components/panel/alumnos/alumno-form";
 import { BackLink } from "@/components/panel/back-link";
 import { PageHeader } from "@/components/panel/page-header";
-import { nombreCompleto } from "@/lib/alumnos";
+import { esInteresado, nombreCompleto } from "@/lib/alumnos";
 import { leerAlumno, profesAsignables } from "@/lib/alumnos-data";
 import { getCurrentProfe } from "@/lib/auth/profe";
 
@@ -20,9 +20,16 @@ export default async function Page({ params }: PageProps<"/panel/alumnos/[id]/ed
     <>
       <div className="flex flex-col gap-2">
         <BackLink href={ficha}>{nombreCompleto(alumno)}</BackLink>
-        <PageHeader title="Editar alumno" />
+        <PageHeader title={esInteresado(alumno.estado) ? "Editar interesado" : "Editar alumno"} />
       </div>
-      <AlumnoForm alumno={alumno} profeIds={alumno.profeIds} profes={profes} esAdmin={profe.esAdmin} volverA={ficha} />
+      <AlumnoForm
+        alumno={alumno}
+        profeIds={alumno.profeIds}
+        profes={profes}
+        esAdmin={profe.esAdmin}
+        volverA={ficha}
+        interesado={esInteresado(alumno.estado)}
+      />
     </>
   );
 }

@@ -73,21 +73,21 @@ function accionesPara(a: Alumno): Accion[] {
       baja,
     ];
   }
+  const eliminar: Accion = {
+    key: "eliminar",
+    label: "Eliminar",
+    icon: Trash2,
+    danger: true,
+    title: `Eliminar a ${a.nombre}`,
+    description: "Se borran todos sus datos para siempre. No se puede deshacer.",
+    confirm: "Eliminar para siempre",
+    escribir: a.nombre,
+    run: (escrito) => deleteAlumno(a.id, escrito),
+  };
   if (a.estado === "pausado") return [reactivar, baja];
-  return [
-    reactivar,
-    {
-      key: "eliminar",
-      label: "Eliminar",
-      icon: Trash2,
-      danger: true,
-      title: `Eliminar a ${a.nombre}`,
-      description: "Se borran todos sus datos para siempre. No se puede deshacer.",
-      confirm: "Eliminar para siempre",
-      escribir: a.nombre,
-      run: (escrito) => deleteAlumno(a.id, escrito),
-    },
-  ];
+  // Un interesado descartado no se reactiva desde acá (se recupera como interesado): solo se elimina.
+  if (a.estado === "descartado") return [eliminar];
+  return [reactivar, eliminar];
 }
 
 const itemClass = "min-h-9 cursor-pointer gap-2.5 rounded-lg px-2.5 text-sm [&_svg]:size-4";

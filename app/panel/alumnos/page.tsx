@@ -2,10 +2,12 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { Plus } from "lucide-react";
 import { AlumnosFiltros, type Filtros } from "@/components/panel/alumnos/alumnos-filtros";
+import { AlumnosPestanas } from "@/components/panel/alumnos/alumnos-pestanas";
 import { AlumnosTabla, type AlumnoFila } from "@/components/panel/alumnos/alumnos-tabla";
 import { PageHeader } from "@/components/panel/page-header";
 import { Button } from "@/components/ui/button";
-import { nombresDeProfes, profesAsignables } from "@/lib/alumnos-data";
+import { ESTADOS_ALUMNO, tieneModalidad } from "@/lib/alumnos";
+import { cantidadesPestanas, nombresDeProfes, profesAsignables } from "@/lib/alumnos-data";
 import { getCurrentProfe } from "@/lib/auth/profe";
 import { createClient } from "@/lib/supabase/server";
 
@@ -27,18 +29,20 @@ export default async function Page({ searchParams }: PageProps<"/panel/alumnos">
   };
 
   const supabase = await createClient();
-  const [{ data, error }, nombres, profes] = await Promise.all([
+  const [{ data, error }, nombres, profes, cantidades] = await Promise.all([
     supabase
       .from("alumnos")
       .select("id, nombre, apellido, modalidad, estado, objetivo, dias, alumno_profes(profe_id)")
+      .in("estado", [...ESTADOS_ALUMNO])
       .order("nombre")
       .order("apellido"),
     nombresDeProfes(),
     profe.esAdmin ? profesAsignables() : Promise.resolve([]),
+    cantidadesPestanas(),
   ]);
   if (error) console.error("[alumnos] No se pudo leer la lista:", error.message);
 
-  const todos: AlumnoFila[] = (data ?? []).map((a) => {
+  const todos: AlumnoFila[] = (data ?? []).filter(tieneModalidad).map((a) => {
     const profeIds = a.alumno_profes.map((ap) => ap.profe_id);
     return {
       id: a.id,
@@ -79,6 +83,7 @@ export default async function Page({ searchParams }: PageProps<"/panel/alumnos">
           ) : undefined
         }
       />
+      <AlumnosPestanas activa="alumnos" cantidades={{ alumnos: actuales.length, interesados: cantidades.interesados }} />
       {error ? (
         <p role="alert" className="rounded-lg bg-[#FADBD6] px-3 py-2.5 text-sm font-medium text-[#861A10]">
           No pudimos cargar los alumnos. Probá de nuevo en unos minutos.

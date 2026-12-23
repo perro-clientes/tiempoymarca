@@ -12,6 +12,8 @@ export type Profe = {
   esAdmin: boolean;
   /** URL pública de la foto, o null si usa las iniciales. */
   avatarUrl: string | null;
+  /** Código de su link para sumar alumnos (/sumate/<codigo>). Null hasta que tenga nombre. */
+  linkCodigo: string | null;
 };
 
 /**
@@ -27,7 +29,7 @@ export const getCurrentProfe = cache(async (): Promise<Profe> => {
 
   const { data: profe } = await supabase
     .from("profes")
-    .select("id, email, nombre, apellido, es_admin, activo, avatar_path")
+    .select("id, email, nombre, apellido, es_admin, activo, avatar_path, link_codigo")
     .eq("id", userId)
     .maybeSingle();
 
@@ -40,6 +42,7 @@ export const getCurrentProfe = cache(async (): Promise<Profe> => {
     apellido: profe.apellido,
     esAdmin: profe.es_admin,
     avatarUrl: avatarPublicUrl(profe.avatar_path),
+    linkCodigo: profe.link_codigo,
   };
 });
 

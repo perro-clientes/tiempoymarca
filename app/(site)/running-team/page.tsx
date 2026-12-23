@@ -12,6 +12,7 @@ import { Section } from "@/components/site/section";
 import { SectionHeading } from "@/components/site/section-heading";
 import { SplitHero } from "@/components/site/split-hero";
 import { StepsRow } from "@/components/site/steps";
+import { joinSteps } from "@/content/join-steps";
 import { plans } from "@/content/plans";
 import { schedule } from "@/content/schedule";
 import { siteConfig } from "@/lib/site-config";
@@ -42,12 +43,6 @@ const benefits = [
   { icon: Calendar, title: "Empezás cuando quieras", description: "Clase de prueba para conocernos y bloques que arrancan el día que vos arrancás." },
 ];
 
-const joinSteps = [
-  { title: "Escribinos", description: "Completá el formulario o mandanos un WhatsApp." },
-  { title: "Vení a la clase de prueba", description: "Entrenás con el grupo y charlás con los profes sobre tus objetivos." },
-  { title: "Elegí tu grupo o plan", description: "Presencial en la pista o personalizado a distancia." },
-  { title: "Pagás y arrancás", description: "Con Mercado Pago o transferencia." },
-];
 
 const gallery = [
   { src: "/images/galeria-expo.jpg", alt: "El equipo de Tiempo & Marca reunido con sus medallas en la Expo de una carrera" },

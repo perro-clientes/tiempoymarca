@@ -73,7 +73,7 @@ export function AlumnosFiltros({ filtros, esAdmin, cantidades }: Props) {
 
 type Opcion = { label: string; href: string; activo: boolean };
 
-function Segmento({ label, opciones }: { label: string; opciones: Opcion[] }) {
+export function Segmento({ label, opciones }: { label: string; opciones: Opcion[] }) {
   return (
     <nav aria-label={label} className="inline-flex rounded-full border border-line bg-white p-0.5">
       {opciones.map((o) => (
