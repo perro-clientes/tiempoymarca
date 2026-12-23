@@ -58,6 +58,24 @@ export function leerMarcas(valor: unknown): Marca[] {
 /** "51:10", "1:45:30" o "24:05": minutos y segundos, con horas opcionales. */
 export const TIEMPO_MARCA = /^(\d{1,2}:)?[0-5]?\d:[0-5]\d$/;
 
+/**
+ * Pone los ":" mientras se escribe un tiempo, de derecha a izquierda como un cronómetro:
+ * "243" → "2:43", "2430" → "24:30", "14530" → "1:45:30". Así alcanza con el teclado
+ * numérico del celular, que no tiene ":".
+ */
+export function formatearTiempo(texto: string): string {
+  const d = texto.replace(/\D/g, "").slice(0, 6);
+  if (d.length <= 2) return d;
+  if (d.length <= 4) return `${d.slice(0, -2)}:${d.slice(-2)}`;
+  return `${d.slice(0, -4)}:${d.slice(-4, -2)}:${d.slice(-2)}`;
+}
+
+/** Para el onChange de un campo de tiempo sin estado propio. */
+export function alEscribirTiempo(event: { currentTarget: HTMLInputElement }) {
+  const formateado = formatearTiempo(event.currentTarget.value);
+  if (formateado !== event.currentTarget.value) event.currentTarget.value = formateado;
+}
+
 export const REGISTROS = {
   reloj: "Reloj",
   celular: "Celular",

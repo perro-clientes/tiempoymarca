@@ -21,6 +21,7 @@ import {
 import { Logo } from "@/components/site/logo";
 import { pages } from "@/content/pages";
 import {
+  alEscribirTiempo,
   DISTANCIAS_MARCA,
   EXPERIENCIAS,
   LUGAR_MEDIDO,
@@ -883,8 +884,10 @@ function Campos({
                 id={`marca-tiempo-${key}`}
                 name="marca_tiempo"
                 inputMode="numeric"
+                autoComplete="off"
                 placeholder="Tiempo"
                 maxLength={8}
+                onChange={alEscribirTiempo}
                 className={cn(inputClass, "min-w-0 flex-1 text-lg md:text-xl")}
               />
               {marcas.length > 1 ? (

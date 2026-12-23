@@ -19,6 +19,7 @@ import {
   MODALIDADES,
   REGISTROS,
   VECES_POR_SEMANA,
+  alEscribirTiempo,
   leerMarcas,
   type AlumnoRow,
   type Marca,
@@ -430,8 +431,10 @@ function MarcasField({ marcas, error }: { marcas: Marca[]; error?: string }) {
             id={`marca-tiempo-${f.key}`}
             name="marca_tiempo"
             defaultValue={f.tiempo}
+            inputMode="numeric"
             placeholder="Tiempo"
             maxLength={8}
+            onChange={alEscribirTiempo}
             autoComplete="off"
             className="h-10 min-w-0 flex-1 text-sm"
           />
