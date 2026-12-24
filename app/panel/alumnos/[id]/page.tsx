@@ -4,6 +4,7 @@ import { notFound } from "next/navigation";
 import { FileText, MessageCircle, Pencil } from "lucide-react";
 import { AlumnoAcciones } from "@/components/panel/alumnos/alumno-acciones";
 import { InteresadoAcciones } from "@/components/panel/alumnos/interesado-acciones";
+import { FichaPestanas } from "@/components/panel/alumnos/ficha-pestanas";
 import { BackLink } from "@/components/panel/back-link";
 import { PageHeader } from "@/components/panel/page-header";
 import { PanelCard } from "@/components/panel/panel-card";
@@ -122,6 +123,8 @@ export default async function Page({ params }: PageProps<"/panel/alumnos/[id]">)
           }
         />
       </div>
+
+      {interesado ? null : <FichaPestanas id={alumno.id} activa="datos" />}
 
       {interesado && esInteresado(alumno.estado) ? (
         <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-line bg-white px-4 py-3">

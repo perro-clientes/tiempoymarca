@@ -79,6 +79,7 @@ export type Database = {
           lugar_medido: string | null;
           apto_medico: string | null;
           apto_medico_archivo: string | null;
+          plan_codigo: string | null;
           mensaje: string | null;
           created_at: string;
           updated_at: string;
@@ -113,6 +114,7 @@ export type Database = {
           lugar_medido?: string | null;
           apto_medico?: string | null;
           apto_medico_archivo?: string | null;
+          plan_codigo?: string | null;
           mensaje?: string | null;
           created_at?: string;
           updated_at?: string;
@@ -147,6 +149,7 @@ export type Database = {
           lugar_medido?: string | null;
           apto_medico?: string | null;
           apto_medico_archivo?: string | null;
+          plan_codigo?: string | null;
           mensaje?: string | null;
           created_at?: string;
           updated_at?: string;
@@ -225,6 +228,82 @@ export type Database = {
           invitado_at?: string | null;
           link_codigo?: string | null;
           created_at?: string;
+        };
+        Relationships: [];
+      };
+      planes: {
+        Row: {
+          id: string;
+          alumno_id: string;
+          creado_por: string | null;
+          nombre: string;
+          desde: string;
+          dias_modo: string;
+          semanas: Json;
+          estado: string;
+          enviado_at: string | null;
+          created_at: string;
+          updated_at: string;
+        };
+        Insert: {
+          id?: string;
+          alumno_id: string;
+          creado_por?: string | null;
+          nombre: string;
+          desde: string;
+          dias_modo?: string;
+          semanas?: Json;
+          estado?: string;
+          enviado_at?: string | null;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Update: {
+          nombre?: string;
+          desde?: string;
+          dias_modo?: string;
+          semanas?: Json;
+          estado?: string;
+          enviado_at?: string | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "planes_alumno_id_fkey";
+            columns: ["alumno_id"];
+            isOneToOne: false;
+            referencedRelation: "alumnos";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "planes_creado_por_fkey";
+            columns: ["creado_por"];
+            isOneToOne: false;
+            referencedRelation: "profes";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      guias: {
+        Row: {
+          id: string;
+          titulo: string;
+          contenido: string;
+          orden: number;
+          created_at: string;
+          updated_at: string;
+        };
+        Insert: {
+          id?: string;
+          titulo: string;
+          contenido?: string;
+          orden?: number;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Update: {
+          titulo?: string;
+          contenido?: string;
+          orden?: number;
         };
         Relationships: [];
       };
