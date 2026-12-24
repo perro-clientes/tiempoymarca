@@ -9,10 +9,10 @@ export const metadata: Metadata = { title: "Nueva guía" };
 
 export default async function Page() {
   const profe = await getCurrentProfe();
-  if (!profe.esAdmin) redirect("/panel/alumnos/guias");
+  if (!profe.esAdmin) redirect("/panel/planes/guias");
   return (
     <>
-      <BackLink href="/panel/alumnos/guias">Guías del equipo</BackLink>
+      <BackLink href="/panel/planes/guias">Guías del equipo</BackLink>
       <PageHeader title="Nueva guía" />
       <GuiaForm guia={null} />
     </>

@@ -1,7 +1,7 @@
 "use client";
 
 import { useActionState, useState, useTransition } from "react";
-import { borrarGuia, guardarGuia, type GuiaFormState } from "@/app/panel/alumnos/guias/actions";
+import { borrarGuia, guardarGuia, type GuiaFormState } from "@/app/panel/planes/guias/actions";
 import { FormError } from "@/components/auth/auth-shell";
 import { GuiaTexto } from "@/components/planes/guia-texto";
 import { Button } from "@/components/ui/button";

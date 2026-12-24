@@ -52,7 +52,7 @@ export async function guardarGuia(id: string | null, _prev: GuiaFormState, formD
     console.error("[guias] No se pudo crear:", error?.message);
     return { status: "error", message: ERROR_GENERAL };
   }
-  redirect(`/panel/alumnos/guias/${data.id}`);
+  redirect(`/panel/planes/guias/${data.id}`);
 }
 
 /** Borra una guía. Las sesiones que la usaban quedan sin guía. Solo el admin. */
@@ -66,5 +66,5 @@ export async function borrarGuia(id: string): Promise<{ ok: false; message: stri
     console.error("[guias] No se pudo borrar:", error.message);
     return { ok: false, message: "No pudimos borrar la guía. Probá de nuevo en unos minutos." };
   }
-  redirect("/panel/alumnos/guias");
+  redirect("/panel/planes/guias");
 }

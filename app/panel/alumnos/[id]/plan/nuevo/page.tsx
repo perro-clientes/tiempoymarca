@@ -22,7 +22,7 @@ export default async function Page({ params }: PageProps<"/panel/alumnos/[id]/pl
         <PageHeader title={`Nuevo plan para ${nombreCompleto(alumno)}`} />
       </div>
       <PlanEditor
-        alumnoId={id}
+        destino={{ tipo: "plan", alumnoId: id }}
         guias={guias}
         copiables={copiables}
         plan={{

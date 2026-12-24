@@ -31,7 +31,7 @@ export default async function Page({ params }: PageProps<"/panel/alumnos/[id]/pl
         <PageHeader title={plan.nombre} description={nombreCompleto(alumno)} />
       </div>
       <PlanEditor
-        alumnoId={id}
+        destino={{ tipo: "plan", alumnoId: id }}
         guias={guias}
         plan={{
           id: plan.id,

@@ -1,5 +1,4 @@
 import Link from "next/link";
-import { BookOpen } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 type Props = { activa: "alumnos" | "interesados"; cantidades: { alumnos: number; interesados: number } };
@@ -33,13 +32,6 @@ export function AlumnosPestanas({ activa, cantidades }: Props) {
           </span>
         </Link>
       ))}
-      <Link
-        href="/panel/alumnos/guias"
-        className="-mb-px ml-auto inline-flex items-center gap-1.5 border-b-2 border-transparent pb-2.5 pt-1 font-bold text-muted-foreground transition-colors hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-      >
-        <BookOpen aria-hidden="true" className="size-4" />
-        Guías
-      </Link>
     </nav>
   );
 }

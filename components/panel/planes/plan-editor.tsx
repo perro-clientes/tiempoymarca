@@ -1,8 +1,10 @@
 "use client";
 
 import { useEffect, useMemo, useState, useTransition } from "react";
-import { Copy, Plus, Trash2, X } from "lucide-react";
+import Link from "next/link";
+import { BookmarkPlus, Copy, Plus, Trash2, X } from "lucide-react";
 import { borrarPlan, guardarPlan, type EnvioPlan } from "@/app/panel/alumnos/planes-actions";
+import { borrarPlantilla, guardarPlantilla } from "@/app/panel/planes/actions";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -23,22 +25,40 @@ import {
   type Sesion,
 } from "@/lib/planes";
 import { cn } from "@/lib/utils";
+import { AsignarPlantilla, type AlumnoOpcion } from "./asignar-plantilla";
 import { EnviarPlanDialog } from "./enviar-plan-dialog";
 
 export type PlanParaEditar = {
   id: string | null;
   nombre: string;
+  /** Solo plantillas. */
+  descripcion?: string;
+  /** Solo planes (las plantillas no tienen fecha). */
   desde: string;
   dias_modo: DiasModo;
   semanas: Semana[];
   estado: "borrador" | "enviado";
 };
 
-/** Un plan que se puede usar de base para uno nuevo (de este alumno o de otro). */
-export type PlanCopiable = { id: string; etiqueta: string; dias_modo: DiasModo; semanas: Semana[] };
+/** Una plantilla o un plan que se puede usar de base para uno nuevo. */
+export type PlanCopiable = {
+  id: string;
+  etiqueta: string;
+  /** Plantillas, Planes de este alumno, Planes de otros alumnos… */
+  grupo: string;
+  /** Si es una plantilla, su id: queda anotado en el plan que sale de ella. */
+  plantillaId: string | null;
+  dias_modo: DiasModo;
+  semanas: Semana[];
+};
+
+/** Qué se está editando: el plan de un alumno o una plantilla del equipo. */
+export type Destino =
+  | { tipo: "plan"; alumnoId: string }
+  | { tipo: "plantilla"; puedeEditar: boolean; autor: string | null; alumnos: AlumnoOpcion[] };
 
 type Props = {
-  alumnoId: string;
+  destino: Destino;
   plan: PlanParaEditar;
   guias: { id: string; titulo: string }[];
   copiables?: PlanCopiable[];
@@ -66,21 +86,29 @@ function guiaParaTipo(tipo: string, guias: Props["guias"]) {
 
 const sinAcentos = (t: string) => t.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().trim();
 
-export function PlanEditor({ alumnoId, plan: inicial, guias, copiables = [] }: Props) {
+const foto = (p: { nombre: string; desde: string; dias_modo: DiasModo; semanas: Semana[]; descripcion?: string }) =>
+  JSON.stringify([p.nombre, p.desde, p.dias_modo, p.semanas, p.descripcion ?? ""]);
+
+export function PlanEditor({ destino, plan: inicial, guias, copiables = [] }: Props) {
+  const esPlantilla = destino.tipo === "plantilla";
+  const alumnoId = destino.tipo === "plan" ? destino.alumnoId : null;
   const [planId, setPlanId] = useState(inicial.id);
+  const [puedeEditar, setPuedeEditar] = useState(destino.tipo === "plan" || destino.puedeEditar || !inicial.id);
+  const [descripcion, setDescripcion] = useState(inicial.descripcion ?? "");
+  const [plantillaOrigen, setPlantillaOrigen] = useState<string | null>(null);
   const [estado, setEstado] = useState(inicial.estado);
   const [nombre, setNombre] = useState(inicial.nombre);
   const [desde, setDesde] = useState(inicial.desde);
   const [modo, setModo] = useState<DiasModo>(inicial.dias_modo);
   const [semanas, setSemanas] = useState<Semana[]>(inicial.semanas);
-  const [guardado, setGuardado] = useState(() => JSON.stringify({ ...inicial, id: undefined, estado: undefined }));
+  const [guardado, setGuardado] = useState(() => foto(inicial));
   const [errores, setErrores] = useState<{ message: string; lista?: string[] } | null>(null);
-  const [aviso, setAviso] = useState<string | null>(null);
+  const [aviso, setAviso] = useState<React.ReactNode>(null);
   const [envio, setEnvio] = useState<EnvioPlan | null>(null);
   const [pending, start] = useTransition();
 
   const datos: PlanDatos = { nombre, desde, dias_modo: modo, semanas };
-  const actual = JSON.stringify({ ...datos, id: undefined, estado: undefined });
+  const actual = foto({ ...datos, descripcion });
   const sinGuardar = actual !== guardado;
 
   // Avisa antes de cerrar la pestaña con cambios sin guardar.
@@ -110,13 +138,15 @@ export function PlanEditor({ alumnoId, plan: inicial, guias, copiables = [] }: P
     if (semanas.some((s) => s.sesiones.some((x) => x.trabajo.trim())) && !window.confirm("Se reemplazan las semanas que ya cargaste. ¿Seguimos?")) return;
     setModo(base.dias_modo);
     setSemanas(base.semanas.map(clonarSemana));
+    setPlantillaOrigen(base.plantillaId);
   }
 
   function guardar(enviar: boolean) {
     setErrores(null);
     setAviso(null);
+    if (!alumnoId) return guardarComoPlantilla(puedeEditar ? planId : null);
     start(async () => {
-      const r = await guardarPlan(alumnoId, planId, datos, enviar);
+      const r = await guardarPlan(alumnoId, planId, datos, enviar, plantillaOrigen);
       if (!r.ok) {
         setErrores({ message: r.message, lista: r.errores });
         return;
@@ -136,10 +166,46 @@ export function PlanEditor({ alumnoId, plan: inicial, guias, copiables = [] }: P
     });
   }
 
-  function borrar() {
-    if (!planId || !window.confirm(`¿Borrar el plan “${nombre}”? No se puede deshacer.`)) return;
+  /**
+   * Plantilla: guarda (id) o crea una nueva (null). Desde el plan de un alumno, crea una plantilla
+   * nueva con lo que hay en el editor (sin tocar el plan).
+   */
+  function guardarComoPlantilla(id: string | null) {
+    setErrores(null);
+    setAviso(null);
     start(async () => {
-      const r = await borrarPlan(planId);
+      const r = await guardarPlantilla(id, { nombre, descripcion, dias_modo: modo, semanas });
+      if (!r.ok) {
+        setErrores({ message: r.message, lista: r.errores });
+        return;
+      }
+      if (!esPlantilla) {
+        setAviso(
+          <>
+            Guardamos la plantilla “{nombre}”.{" "}
+            <Link href={`/panel/planes/${r.plantillaId}`} className="font-bold text-bordo underline">
+              Verla
+            </Link>
+          </>,
+        );
+        return;
+      }
+      setGuardado(actual);
+      const copia = !id && Boolean(planId);
+      if (r.plantillaId !== planId) {
+        setPlanId(r.plantillaId);
+        setPuedeEditar(true);
+        window.history.replaceState(null, "", `/panel/planes/${r.plantillaId}`);
+      }
+      setAviso(copia ? "Guardamos una copia tuya de la plantilla." : "Guardamos la plantilla.");
+    });
+  }
+
+  function borrar() {
+    const que = esPlantilla ? "la plantilla" : "el plan";
+    if (!planId || !window.confirm(`¿Borrar ${que} “${nombre}”? No se puede deshacer.`)) return;
+    start(async () => {
+      const r = esPlantilla ? await borrarPlantilla(planId) : await borrarPlan(planId);
       if (r) setErrores({ message: r.message });
     });
   }
@@ -149,15 +215,37 @@ export function PlanEditor({ alumnoId, plan: inicial, guias, copiables = [] }: P
   return (
     <div className="flex flex-col gap-4 pb-28">
       <section className="flex flex-col gap-4 rounded-2xl border border-line bg-white p-5">
-        <div className="grid gap-4 sm:grid-cols-[minmax(0,1fr)_12rem]">
+        <div className={cn("grid gap-4", esPlantilla ? null : "sm:grid-cols-[minmax(0,1fr)_12rem]")}>
           <div className="grid gap-1.5">
-            <Label htmlFor="plan-nombre">Nombre del plan</Label>
-            <Input id="plan-nombre" value={nombre} maxLength={60} placeholder="Ej: Enero 2027" onChange={(e) => setNombre(e.target.value)} className="h-10 text-sm" />
+            <Label htmlFor="plan-nombre">{esPlantilla ? "Nombre de la plantilla" : "Nombre del plan"}</Label>
+            <Input
+              id="plan-nombre"
+              value={nombre}
+              maxLength={60}
+              placeholder={esPlantilla ? "Ej: 10K principiantes" : "Ej: Enero 2027"}
+              onChange={(e) => setNombre(e.target.value)}
+              className="h-10 text-sm"
+            />
           </div>
-          <div className="grid gap-1.5">
-            <Label htmlFor="plan-desde">Empieza el</Label>
-            <Input id="plan-desde" type="date" value={desde} onChange={(e) => setDesde(e.target.value)} className="h-10 text-sm" />
-          </div>
+          {esPlantilla ? (
+            <div className="grid gap-1.5">
+              <Label htmlFor="plan-descripcion">Para quién es (opcional)</Label>
+              <textarea
+                id="plan-descripcion"
+                rows={2}
+                maxLength={300}
+                value={descripcion}
+                placeholder="Ej: grupo de la plaza, 3 días por semana"
+                onChange={(e) => setDescripcion(e.target.value)}
+                className={campo}
+              />
+            </div>
+          ) : (
+            <div className="grid gap-1.5">
+              <Label htmlFor="plan-desde">Empieza el</Label>
+              <Input id="plan-desde" type="date" value={desde} onChange={(e) => setDesde(e.target.value)} className="h-10 text-sm" />
+            </div>
+          )}
         </div>
         <fieldset className="flex flex-col gap-2">
           <legend className="mb-1.5 text-sm font-bold text-ink">Días de las sesiones</legend>
@@ -183,13 +271,19 @@ export function PlanEditor({ alumnoId, plan: inicial, guias, copiables = [] }: P
         </fieldset>
         {copiables.length ? (
           <div className="grid gap-1.5 sm:max-w-md">
-            <Label htmlFor="plan-base">Empezar desde otro plan</Label>
+            <Label htmlFor="plan-base">Empezar desde una plantilla u otro plan</Label>
             <select id="plan-base" className={cn(campo, "h-10")} defaultValue="" onChange={(e) => (e.target.value ? usarDeBase(e.target.value) : null)}>
-              <option value="">Plan vacío</option>
-              {copiables.map((c) => (
-                <option key={c.id} value={c.id}>
-                  {c.etiqueta}
-                </option>
+              <option value="">Vacío</option>
+              {[...new Set(copiables.map((c) => c.grupo))].map((grupo) => (
+                <optgroup key={grupo} label={grupo}>
+                  {copiables
+                    .filter((c) => c.grupo === grupo)
+                    .map((c) => (
+                      <option key={c.id} value={c.id}>
+                        {c.etiqueta}
+                      </option>
+                    ))}
+                </optgroup>
               ))}
             </select>
             <p className="text-xs text-muted-foreground">Copia sus semanas y sesiones; después las ajustás.</p>
@@ -203,8 +297,8 @@ export function PlanEditor({ alumnoId, plan: inicial, guias, copiables = [] }: P
             <h2 id={`sem-${semana.id}`} className="font-display text-lg font-extrabold text-ink">
               Semana {i + 1}
               <span className="ml-2 text-sm font-bold text-muted-foreground">
-                {rangoSemana(desde, i)}
-                {totalKm[i] ? ` · ${kmTexto(totalKm[i])}` : ""}
+                {esPlantilla ? null : rangoSemana(desde, i)}
+                {totalKm[i] ? `${esPlantilla ? "" : " · "}${kmTexto(totalKm[i])}` : ""}
               </span>
             </h2>
             {semanas.length > 1 ? (
@@ -275,14 +369,20 @@ export function PlanEditor({ alumnoId, plan: inicial, guias, copiables = [] }: P
         </div>
       ) : null}
 
-      {planId ? (
-        <div>
+      <div className="flex flex-wrap gap-2">
+        {esPlantilla ? null : (
+          <Button type="button" size="sm" variant="ghost" disabled={pending} onClick={() => guardarComoPlantilla(null)}>
+            <BookmarkPlus aria-hidden="true" />
+            Guardar como plantilla
+          </Button>
+        )}
+        {planId && puedeEditar ? (
           <Button type="button" size="sm" variant="ghost" className="text-[#861A10]" disabled={pending} onClick={borrar}>
             <Trash2 aria-hidden="true" />
-            Borrar plan
+            {esPlantilla ? "Borrar plantilla" : "Borrar plan"}
           </Button>
-        </div>
-      ) : null}
+        ) : null}
+      </div>
 
       <div className="fixed inset-x-0 bottom-0 z-30 border-t border-line bg-white/95 px-4 py-3 backdrop-blur lg:left-52">
         <div className="flex max-w-[1072px] flex-col gap-2">
@@ -300,9 +400,30 @@ export function PlanEditor({ alumnoId, plan: inicial, guias, copiables = [] }: P
           ) : null}
           <div className="flex flex-wrap items-center gap-2">
             <p className="mr-auto text-sm text-muted-foreground" aria-live="polite">
-              {aviso && !sinGuardar ? aviso : sinGuardar ? "Hay cambios sin guardar." : estado === "enviado" ? "El alumno ve este plan." : "Borrador: el alumno todavía no lo ve."}
+              {aviso && (!sinGuardar || !esPlantilla)
+                ? aviso
+                : sinGuardar
+                  ? "Hay cambios sin guardar."
+                  : destino.tipo === "plantilla"
+                    ? puedeEditar
+                      ? "Plantilla del equipo: la ven todos los profes."
+                      : `Plantilla de ${destino.autor ?? "otro profe"}. Podés usarla o guardar una copia tuya.`
+                    : estado === "enviado"
+                      ? "El alumno ve este plan."
+                      : "Borrador: el alumno todavía no lo ve."}
             </p>
-            {estado === "enviado" ? (
+            {destino.tipo === "plantilla" ? (
+              <>
+                <Button type="button" size="md" variant="outline" disabled={pending} onClick={() => guardar(false)}>
+                  {pending ? "Guardando…" : puedeEditar ? "Guardar plantilla" : "Guardar una copia mía"}
+                </Button>
+                <AsignarPlantilla
+                  plantillaId={planId}
+                  datos={{ nombre, dias_modo: modo, semanas }}
+                  alumnos={destino.alumnos}
+                />
+              </>
+            ) : estado === "enviado" ? (
               <>
                 <Button type="button" size="md" variant="outline" disabled={pending} onClick={() => guardar(false)}>
                   {pending ? "Guardando…" : "Guardar cambios"}

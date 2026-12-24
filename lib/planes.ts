@@ -79,6 +79,28 @@ export const planSchema = z.object({
 
 export type PlanDatos = z.infer<typeof planSchema>;
 
+/** Una plantilla: como un plan, pero sin fecha (las semanas son Semana 1, 2…) y con una descripción. */
+export const plantillaSchema = planSchema.omit({ desde: true }).extend({
+  descripcion: z.string().trim().max(300, "La descripción puede tener hasta 300 caracteres."),
+});
+
+export type PlantillaDatos = z.infer<typeof plantillaSchema>;
+
+/** Pasa los errores de validación a algo legible: "Semana 2 · sesión 1 (Pasadas): Escribí el trabajo…". */
+export function describirErrores(error: z.ZodError, datos: { semanas: Semana[] }) {
+  const lista = error.issues.map((issue) => {
+    const [campo, i, sub, j] = issue.path;
+    if (campo !== "semanas" || typeof i !== "number") return issue.message;
+    const donde = `Semana ${i + 1}`;
+    if (sub === "sesiones" && typeof j === "number") {
+      const tipo = datos.semanas[i]?.sesiones[j]?.tipo;
+      return `${donde} · sesión ${j + 1}${tipo ? ` (${tipo})` : ""}: ${issue.message}`;
+    }
+    return `${donde}: ${issue.message}`;
+  });
+  return [...new Set(lista)];
+}
+
 /** Lee las semanas guardadas en la base. Si algo no cierra, se descarta en vez de romper la página. */
 export function leerSemanas(valor: unknown): Semana[] {
   const parsed = z.array(semanaSchema).safeParse(valor);
@@ -108,6 +130,13 @@ const ddmm = (fecha: string) => `${fecha.slice(8, 10)}/${fecha.slice(5, 7)}`;
 export function rangoSemana(desde: string, i: number) {
   const inicio = sumarDias(desde, i * 7);
   return `${ddmm(inicio)} al ${ddmm(sumarDias(inicio, 6))}`;
+}
+
+/** El próximo lunes (o hoy, si es lunes), para proponer cuándo empieza un plan. */
+export function proximoLunes(hoy = hoyArgentina()) {
+  const d = new Date(`${hoy}T00:00:00Z`);
+  d.setUTCDate(d.getUTCDate() + ((8 - d.getUTCDay()) % 7));
+  return d.toISOString().slice(0, 10);
 }
 
 export function finDelPlan(desde: string, cantidadSemanas: number) {

@@ -242,6 +242,7 @@ export type Database = {
           semanas: Json;
           estado: string;
           enviado_at: string | null;
+          plantilla_id: string | null;
           created_at: string;
           updated_at: string;
         };
@@ -255,6 +256,7 @@ export type Database = {
           semanas?: Json;
           estado?: string;
           enviado_at?: string | null;
+          plantilla_id?: string | null;
           created_at?: string;
           updated_at?: string;
         };
@@ -276,6 +278,50 @@ export type Database = {
           },
           {
             foreignKeyName: "planes_creado_por_fkey";
+            columns: ["creado_por"];
+            isOneToOne: false;
+            referencedRelation: "profes";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "planes_plantilla_id_fkey";
+            columns: ["plantilla_id"];
+            isOneToOne: false;
+            referencedRelation: "plantillas";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      plantillas: {
+        Row: {
+          id: string;
+          nombre: string;
+          descripcion: string;
+          dias_modo: string;
+          semanas: Json;
+          creado_por: string | null;
+          created_at: string;
+          updated_at: string;
+        };
+        Insert: {
+          id?: string;
+          nombre: string;
+          descripcion?: string;
+          dias_modo?: string;
+          semanas?: Json;
+          creado_por?: string | null;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Update: {
+          nombre?: string;
+          descripcion?: string;
+          dias_modo?: string;
+          semanas?: Json;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "plantillas_creado_por_fkey";
             columns: ["creado_por"];
             isOneToOne: false;
             referencedRelation: "profes";

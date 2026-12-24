@@ -12,7 +12,7 @@ export const metadata: Metadata = { title: "Guía" };
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
-export default async function Page({ params }: PageProps<"/panel/alumnos/guias/[guiaId]">) {
+export default async function Page({ params }: PageProps<"/panel/planes/guias/[guiaId]">) {
   const { guiaId } = await params;
   if (!UUID.test(guiaId)) notFound();
   const profe = await getCurrentProfe();
@@ -22,7 +22,7 @@ export default async function Page({ params }: PageProps<"/panel/alumnos/guias/[
 
   return (
     <>
-      <BackLink href="/panel/alumnos/guias">Guías del equipo</BackLink>
+      <BackLink href="/panel/planes/guias">Guías del equipo</BackLink>
       <PageHeader title={guia.titulo} />
       {profe.esAdmin ? (
         <GuiaForm guia={guia} />
